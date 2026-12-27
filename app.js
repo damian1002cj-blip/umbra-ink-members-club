@@ -1,12 +1,14 @@
 const $ = selector => document.querySelector(selector);
-const KEY = "umbra-ink-club-v1";
+const SUPABASE_URL = "https://dkzwvndtbzkaeqswsyac.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_WMzGd4iRGzSC4oJYCvrRHw_-Y7jaT8r";
+const ADMIN_EMAIL = "damian1002cj@gmail.com";
 const MAX_STAMPS = 3;
-let db = JSON.parse(localStorage.getItem(KEY) || '{"clients":[],"referrals":[]}');
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+let members = [];
 let deferredInstall = null;
 
-const save = () => localStorage.setItem(KEY, JSON.stringify(db));
-const id = () => Math.random().toString(36).slice(2, 10).toUpperCase();
-const stampCount = client => Math.min(MAX_STAMPS, Math.max(0, Number.parseInt(client.stamps, 10) || 0));
+const stampCount = member => Math.min(MAX_STAMPS, Math.max(0, Number.parseInt(member.stamps, 10) || 0));
+const flashCount = member => Math.max(0, Number.parseInt(member.flashReady, 10) || 0);
 const toast = message => {
   const element = $("#toast");
   element.textContent = message;
@@ -21,57 +23,55 @@ const notify = (title, body) => {
 const esc = value => String(value || "").replace(/[&<>"']/g, character => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 }[character]));
+const normalizeMember = row => ({
+  id: row.id,
+  name: row.name || "",
+  phone: row.phone || "",
+  code: row.code || "",
+  stamps: row.stamps || 0,
+  flashReady: row.flash_ready ?? row.flashReady ?? 0,
+  createdAt: row.created_at || row.createdAt || ""
+});
 
-function cardUrl(client) {
-  return location.origin + location.pathname + "?card=" + encodeURIComponent(client.token);
+function cardUrl(member) {
+  return location.origin + location.pathname + "?card=" + encodeURIComponent(member.code);
 }
 
 function renderAdmin() {
   const query = ($("#search").value || "").toLowerCase();
-  const clients = db.clients.filter(client =>
-    client.name.toLowerCase().includes(query) || client.code.toLowerCase().includes(query)
+  const filteredMembers = members.filter(member =>
+    member.name.toLowerCase().includes(query) || member.code.toLowerCase().includes(query)
   );
 
-  $("#totalClients").textContent = db.clients.length;
-  $("#pendingRewards").textContent =
-    db.clients.filter(client => client.flashReady > 0).reduce((total, client) => total + client.flashReady, 0) +
-    db.referrals.filter(referral => referral.status === "approved").length;
-  $("#totalReferrals").textContent = db.referrals.length;
-  $("#clientsList").innerHTML = clients.length
-    ? clients.map(client => {
-      const stamps = stampCount(client);
-      const phoneDigits = String(client.phone || "").replace(/\D/g, "");
+  $("#totalClients").textContent = members.length;
+  $("#pendingRewards").textContent = members.reduce((total, member) => total + flashCount(member), 0);
+  $("#clientsList").innerHTML = filteredMembers.length
+    ? filteredMembers.map(member => {
+      const stamps = stampCount(member);
+      const phoneDigits = String(member.phone || "").replace(/\D/g, "");
       const whatsappButton = phoneDigits
-        ? `<button data-whatsapp="${client.id}">Avisar por WhatsApp</button>`
+        ? `<button data-whatsapp="${esc(member.code)}">Avisar por WhatsApp</button>`
         : "";
 
       return `<article class="client-item">
-        <div class="client-top"><b>${esc(client.name)}</b><span>${stamps}/${MAX_STAMPS} sellos</span></div>
-        <div class="client-meta">${esc(client.phone || "Sin teléfono")} · ${client.code} · ${client.flashReady} Flash disponibles</div>
+        <div class="client-top"><b>${esc(member.name)}</b><span>${stamps}/${MAX_STAMPS} sellos</span></div>
+        <div class="client-meta">${esc(member.phone || "Sin teléfono")} · ${esc(member.code)} · ${flashCount(member)} Flash disponibles</div>
         <div class="actions">
-          <button data-stamp="${client.id}">+ Añadir sello</button>
-          <button data-qr="${client.id}">Ver QR</button>
-          <button data-refer="${client.id}">Registrar referido</button>
+          <button data-stamp="${esc(member.code)}">+ Añadir sello</button>
+          <button data-qr="${esc(member.code)}">Ver QR</button>
+          <button data-edit="${esc(member.code)}">Editar</button>
           ${whatsappButton}
-          ${client.flashReady ? `<button data-claim="${client.id}">Entregar Flash</button>` : ""}
+          ${flashCount(member) ? `<button data-claim="${esc(member.code)}">Entregar Flash</button>` : ""}
+          <button data-delete="${esc(member.code)}">Eliminar</button>
         </div>
       </article>`;
     }).join("")
     : '<p class="empty">Aún no hay clientes registrados.</p>';
-
-  $("#referralsList").innerHTML = db.referrals
-    .filter(referral => referral.status === "pending")
-    .map(referral => `<div class="client-item">
-      <b>${esc(referral.friendName)}</b>
-      <div class="client-meta">Recomendado por ${esc(db.clients.find(client => client.id === referral.referrerId)?.name || "Cliente")}</div>
-      <button data-approve="${referral.id}">Confirmar tatuaje pagado y entregar Flash</button>
-    </div>`)
-    .join("") || '<p class="empty">No hay referidos pendientes.</p>';
 }
 
-function renderCard(client) {
-  const stamps = stampCount(client);
-  $("#clientName").textContent = client.name;
+function renderCard(member) {
+  const stamps = stampCount(member);
+  $("#clientName").textContent = member.name;
   $("#stampCounter").textContent = `SELLOS ${stamps}/${MAX_STAMPS}`;
   $("#notificationText").textContent = stamps === MAX_STAMPS
     ? `¡Completaste ${MAX_STAMPS} de ${MAX_STAMPS}! Tatuaje Flash listo.`
@@ -88,7 +88,7 @@ function renderCard(client) {
 
   $("#clientQr").innerHTML = "";
   new QRCode($("#clientQr"), {
-    text: cardUrl(client),
+    text: cardUrl(member),
     width: 166,
     height: 166,
     colorDark: "#111111",
@@ -97,10 +97,10 @@ function renderCard(client) {
   });
 }
 
-function showQR(client) {
-  $("#qrName").textContent = client.name;
+function showQR(member) {
+  $("#qrName").textContent = member.name;
   $("#qrCanvas").innerHTML = "";
-  const url = cardUrl(client);
+  const url = cardUrl(member);
   new QRCode($("#qrCanvas"), {
     text: url,
     width: 210,
@@ -113,112 +113,205 @@ function showQR(client) {
   $("#qrDialog").showModal();
 }
 
-function init() {
-  const token = new URLSearchParams(location.search).get("card");
-  if (token) {
-    const client = db.clients.find(entry => entry.token === token);
-    document.body.classList.add("client-mode");
-    $("#adminView").classList.add("hidden");
-    $("#clientView").classList.remove("hidden");
-    if (client) renderCard(client);
-    else $("#clientView").innerHTML = "<h1>Tarjeta no encontrada</h1><p class='muted'>Solicita un nuevo enlace a UMBRA INK.</p>";
-  } else {
-    renderAdmin();
+async function loadMembers() {
+  const { data, error } = await supabaseClient
+    .from("members")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) {
+    toast(`No se pudieron cargar los clientes: ${error.message}`);
+    return;
   }
+  members = (data || []).map(normalizeMember);
+  renderAdmin();
 }
 
-$("#newClientForm").addEventListener("submit", event => {
+function showAdmin(session) {
+  $("#loginView").classList.add("hidden");
+  $("#adminView").classList.remove("hidden");
+  $("#logoutBtn").classList.remove("hidden");
+  $("#adminEmail").textContent = session.user.email;
+  loadMembers();
+}
+
+function showLogin() {
+  $("#adminView").classList.add("hidden");
+  $("#loginView").classList.remove("hidden");
+  $("#logoutBtn").classList.add("hidden");
+  members = [];
+}
+
+async function init() {
+  const code = new URLSearchParams(location.search).get("card");
+  if (code) {
+    document.body.classList.add("client-mode");
+    $("#adminView").classList.add("hidden");
+    $("#loginView").classList.add("hidden");
+    $("#logoutBtn").classList.add("hidden");
+    $("#clientView").classList.remove("hidden");
+    const { data, error } = await supabaseClient.rpc("get_member_card", { p_code: code });
+    if (error) {
+      console.error("Could not load member card", error);
+      $("#clientView").innerHTML = "<h1>Tarjeta no disponible</h1><p class='muted'>Inténtalo de nuevo más tarde o solicita ayuda a UMBRA INK.</p>";
+      return;
+    }
+    const row = Array.isArray(data) ? data[0] : data;
+    if (row) renderCard(normalizeMember(row));
+    else $("#clientView").innerHTML = "<h1>Tarjeta no encontrada</h1><p class='muted'>Solicita un nuevo enlace a UMBRA INK.</p>";
+    return;
+  }
+
+  const { data, error } = await supabaseClient.auth.getSession();
+  if (error) {
+    toast(`No se pudo validar la sesión: ${error.message}`);
+    showLogin();
+    return;
+  }
+  if (data.session?.user.email?.toLowerCase() === ADMIN_EMAIL) showAdmin(data.session);
+  else {
+    if (data.session) await supabaseClient.auth.signOut();
+    showLogin();
+  }
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_IN" && session?.user.email?.toLowerCase() === ADMIN_EMAIL) showAdmin(session);
+    if (event === "SIGNED_OUT") showLogin();
+  });
+}
+
+$("#loginForm").addEventListener("submit", async event => {
   event.preventDefault();
-  const client = {
-    id: id(),
-    token: id() + id(),
-    name: $("#newName").value.trim(),
-    phone: $("#newPhone").value.trim(),
-    code: "UI-" + String(db.clients.length + 1).padStart(4, "0"),
-    refCode: "UMBRA-" + id().slice(0, 5),
+  const button = $("#loginButton");
+  button.disabled = true;
+  const { error } = await supabaseClient.auth.signInWithPassword({
+    email: $("#loginEmail").value.trim(),
+    password: $("#loginPassword").value
+  });
+  button.disabled = false;
+  if (error) toast(`No se pudo iniciar sesión: ${error.message}`);
+  else $("#loginPassword").value = "";
+});
+
+$("#logoutBtn").addEventListener("click", async () => {
+  const { error } = await supabaseClient.auth.signOut();
+  if (error) toast(`No se pudo cerrar sesión: ${error.message}`);
+});
+
+$("#newClientForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const name = $("#newName").value.trim();
+  const phone = $("#newPhone").value.trim();
+  const code = `UI-${crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase()}`;
+  const { data, error } = await supabaseClient.from("members").insert({
+    name,
+    phone,
+    code,
     stamps: 0,
-    flashReady: 0,
-    createdAt: new Date().toISOString()
-  };
-  db.clients.unshift(client);
-  save();
+    flash_ready: 0
+  }).select("*").single();
+  if (error) {
+    toast(`No se pudo crear la tarjeta: ${error.message}`);
+    return;
+  }
+  const member = normalizeMember(data);
   event.target.reset();
+  members.unshift(member);
   renderAdmin();
-  showQR(client);
+  showQR(member);
   toast("Tarjeta creada.");
 });
 
-$("#clientsList").addEventListener("click", event => {
+$("#clientsList").addEventListener("click", async event => {
   const button = event.target.closest("button");
   if (!button) return;
-  const clientId = Object.values(button.dataset)[0];
-  const client = db.clients.find(entry => entry.id === clientId);
-  if (!client) return;
+  const member = members.find(entry => entry.code === Object.values(button.dataset)[0]);
+  if (!member) return;
 
   if (button.dataset.stamp) {
-    const stamps = stampCount(client);
-    if (stamps < MAX_STAMPS) {
-      client.stamps = stamps + 1;
-      if (client.stamps === MAX_STAMPS) {
-        client.flashReady++;
-        notify("UMBRA INK", "¡Has desbloqueado un tatuaje Flash!");
-      } else {
-        notify("UMBRA INK", "Nuevo sello añadido a tu tarjeta.");
-      }
-      save();
-      renderAdmin();
-      toast("Sello registrado.");
-    } else {
+    const stamps = stampCount(member);
+    if (stamps >= MAX_STAMPS) {
       toast("El cliente ya completó sus tres sellos.");
+      return;
     }
+    const nextStamps = stamps + 1;
+    const nextFlashCount = flashCount(member) + (nextStamps === MAX_STAMPS ? 1 : 0);
+    const { data, error } = await supabaseClient.from("members").update({
+      stamps: nextStamps,
+      flash_ready: nextFlashCount
+    }).eq("code", member.code).select("code");
+    if (error) {
+      toast(`No se pudo registrar el sello: ${error.message}`);
+      return;
+    }
+    if (!data?.length) {
+      toast("No se pudo registrar el sello. Verifica los permisos de RLS.");
+      return;
+    }
+    member.stamps = nextStamps;
+    member.flashReady = nextFlashCount;
+    renderAdmin();
+    notify("UMBRA INK", nextStamps === MAX_STAMPS
+      ? "¡Has desbloqueado un tatuaje Flash!"
+      : "Nuevo sello añadido a tu tarjeta.");
+    toast("Sello registrado.");
   }
-  if (button.dataset.qr) showQR(client);
+  if (button.dataset.qr) showQR(member);
   if (button.dataset.whatsapp) {
-    const phone = String(client.phone || "").replace(/\D/g, "");
+    const phone = String(member.phone || "").replace(/\D/g, "");
     const whatsappPhone = phone.startsWith("57") ? phone : `57${phone}`;
-    const progressMessage = stampCount(client) === MAX_STAMPS
+    const progressMessage = stampCount(member) === MAX_STAMPS
       ? `¡Completaste ${MAX_STAMPS} de ${MAX_STAMPS}! Tatuaje Flash listo.`
-      : `¡Nuevo sello! Ya tienes ${stampCount(client)} de ${MAX_STAMPS}.`;
-    const message = `Hola ${client.name}, ${progressMessage} Consulta tu tarjeta: ${cardUrl(client)}`;
+      : `¡Nuevo sello! Ya tienes ${stampCount(member)} de ${MAX_STAMPS}.`;
+    const message = `Hola ${member.name}, ${progressMessage} Consulta tu tarjeta: ${cardUrl(member)}`;
     window.open(`https://wa.me/${whatsappPhone}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
   }
-  if (button.dataset.refer) {
-    const friendName = prompt("Nombre del nuevo cliente referido:");
-    if (friendName?.trim()) {
-      db.referrals.unshift({
-        id: id(),
-        referrerId: client.id,
-        friendName: friendName.trim(),
-        status: "pending",
-        createdAt: new Date().toISOString()
-      });
-      save();
-      renderAdmin();
-      toast("Referido pendiente de validar.");
+  if (button.dataset.edit) {
+    const name = prompt("Nombre del cliente:", member.name);
+    if (name === null || !name.trim()) return;
+    const phone = prompt("Teléfono de WhatsApp:", member.phone || "");
+    if (phone === null) return;
+    const changes = { name: name.trim(), phone: phone.trim() };
+    const { data, error } = await supabaseClient.from("members").update(changes).eq("code", member.code).select("code");
+    if (error) {
+      toast(`No se pudo editar el cliente: ${error.message}`);
+      return;
     }
-  }
-  if (button.dataset.claim && client.flashReady > 0) {
-    if (confirm("¿Confirmas que entregaste el tatuaje Flash?")) {
-      client.flashReady--;
-      save();
-      renderAdmin();
-      toast("Recompensa marcada como entregada.");
+    if (!data?.length) {
+      toast("No se pudo editar el cliente. Verifica los permisos de RLS.");
+      return;
     }
-  }
-});
-
-$("#referralsList").addEventListener("click", event => {
-  const button = event.target.closest("[data-approve]");
-  if (!button) return;
-  const referral = db.referrals.find(entry => entry.id === button.dataset.approve);
-  if (referral && confirm("Confirma que el referido ya completó y pagó su primer tatuaje.")) {
-    referral.status = "approved";
-    const client = db.clients.find(entry => entry.id === referral.referrerId);
-    if (client) client.flashReady++;
-    save();
+    Object.assign(member, changes);
     renderAdmin();
-    notify("UMBRA INK", "Has validado un referido y generado una recompensa Flash.");
-    toast("Referido validado. Flash acreditado.");
+    toast("Cliente actualizado.");
+  }
+  if (button.dataset.claim && flashCount(member) > 0 && confirm("¿Confirmas que entregaste el tatuaje Flash?")) {
+    const nextFlashCount = flashCount(member) - 1;
+    const { data, error } = await supabaseClient.from("members").update({ flash_ready: nextFlashCount })
+      .eq("code", member.code).select("code");
+    if (error) {
+      toast(`No se pudo actualizar la recompensa: ${error.message}`);
+      return;
+    }
+    if (!data?.length) {
+      toast("No se pudo actualizar la recompensa. Verifica los permisos de RLS.");
+      return;
+    }
+    member.flashReady = nextFlashCount;
+    renderAdmin();
+    toast("Recompensa marcada como entregada.");
+  }
+  if (button.dataset.delete && confirm(`¿Eliminar la tarjeta de ${member.name}?`)) {
+    const { data, error } = await supabaseClient.from("members").delete().eq("code", member.code).select("code");
+    if (error) {
+      toast(`No se pudo eliminar el cliente: ${error.message}`);
+      return;
+    }
+    if (!data?.length) {
+      toast("No se eliminó el cliente. Verifica los permisos de RLS.");
+      return;
+    }
+    members = members.filter(entry => entry.code !== member.code);
+    renderAdmin();
+    toast("Cliente eliminado.");
   }
 });
 
@@ -236,8 +329,12 @@ $("#enableNotifications").addEventListener("click", async () => {
 });
 $("#closeDialog").onclick = () => $("#qrDialog").close();
 $("#copyCardUrl").onclick = async () => {
-  await navigator.clipboard.writeText($("#cardUrl").value);
-  toast("Enlace copiado.");
+  try {
+    await navigator.clipboard.writeText($("#cardUrl").value);
+    toast("Enlace copiado.");
+  } catch (error) {
+    toast(`No se pudo copiar el enlace: ${error.message}`);
+  }
 };
 window.addEventListener("beforeinstallprompt", event => {
   event.preventDefault();
@@ -251,6 +348,6 @@ $("#installBtn").onclick = async () => {
   }
 };
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+  navigator.serviceWorker.register("sw.js").catch(error => console.error("Service worker registration failed", error));
 }
 init();
