@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101010"><meta name="description" content="UMBRA INK Club de fidelidad">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/umbra-ink-logo.jpg">
+  <link rel="stylesheet" href="styles.css">
+  <title>UMBRA INK · Members Club</title>
+</head>
+<body>
+<header class="topbar"><div class="brand"><img src="assets/umbra-ink-logo.jpg" alt="UMBRA INK"><div><b>UMBRA INK</b><small>THE ART OF SHADOWS</small></div></div><button id="installBtn" class="quiet hidden">Instalar</button></header>
+<main>
+  <section id="clientView" class="hidden">
+    <div class="eyebrow">MEMBERS CLUB</div><h1>Tu tarjeta UMBRA</h1><p class="muted">Tus tatuajes cuentan. Tus recompensas permanecen.</p>
+    <article class="loyalty-card">
+      <div class="card-head"><span>UMBRA INK</span><span class="tag">MEMBER</span></div>
+      <div class="card-name" id="clientName">Cliente</div>
+      <div class="stamp-grid" id="stampGrid"></div>
+      <div class="reward-copy"><strong id="rewardTitle">3 + 1 FLASH</strong><span id="rewardText">Completa tres tatuajes pagados y recibe un Flash gratuito.</span></div>
+      <div class="card-foot"><span id="clientCode">UI-0000</span><span>NO CADUCA</span></div>
+    </article>
+    <section class="panel"><h2>Tu progreso</h2><p id="progressText">0 de 3 tatuajes completados</p><div class="progress"><i id="progressBar"></i></div><p class="muted small">Al completar tres sellos, se habilita un tatuaje Flash pequeño y minimalista del catálogo UMBRA INK.</p></section>
+    <section class="panel"><h2>Invita a alguien</h2><p class="muted">Comparte tu código. Cuando tu amigo complete y pague su primer tatuaje, ganas un tatuaje Flash.</p><div class="code-row"><code id="referralCode"></code><button id="copyReferral">Copiar código</button></div><button id="shareReferral" class="primary full">Compartir invitación</button><p class="muted small" id="referralStatus"></p></section>
+    <section class="panel"><h2>Tus recompensas</h2><div id="rewardsList" class="empty">Todavía no tienes recompensas disponibles.</div></section>
+  </section>
+
+  <section id="adminView">
+    <div class="eyebrow">PANEL PRIVADO · TATUADOR</div><h1>Control de clientes</h1><p class="muted">Prototipo funcional de UMBRA INK Members Club.</p>
+    <div class="stats"><div class="stat"><b id="totalClients">0</b><span>Clientes</span></div><div class="stat"><b id="pendingRewards">0</b><span>Flash por entregar</span></div><div class="stat"><b id="totalReferrals">0</b><span>Referidos</span></div></div>
+    <section class="panel"><h2>Registrar cliente</h2><form id="newClientForm"><label>Nombre<input id="newName" required maxlength="60" placeholder="Nombre del cliente"></label><label>Teléfono<input id="newPhone" inputmode="tel" placeholder="WhatsApp (opcional)"></label><button class="primary full">Crear tarjeta y código QR</button></form></section>
+    <section class="panel"><div class="section-head"><h2>Clientes</h2><input id="search" class="search" placeholder="Buscar cliente"></div><div id="clientsList" class="client-list"></div></section>
+    <section class="panel"><h2>Referidos pendientes</h2><div id="referralsList" class="empty">No hay referidos pendientes.</div></section>
+    <section class="panel"><h2>Notificaciones de este dispositivo</h2><p class="muted small">Activa el permiso para recibir avisos locales de prueba cuando registres sellos o recompensas en este navegador.</p><button id="enableNotifications">Activar notificaciones</button><p class="muted small" id="notificationState">Permiso no solicitado.</p></section>
+    <p class="warning">Importante: esta primera versión guarda los datos en este navegador. No la uses todavía como registro definitivo ni introduzcas datos sensibles. La sincronización en la nube y las notificaciones push reales se conectan en la siguiente fase.</p>
+  </section>
+</main>
+<div id="toast" role="status" class="toast"></div>
+<dialog id="qrDialog"><button class="close" id="closeDialog">×</button><h2 id="qrName">Tarjeta</h2><div id="qrCanvas"></div><p class="muted small">Escanea para abrir la tarjeta del cliente en este dispositivo o en el enlace publicado.</p><input id="cardUrl" readonly><button id="copyCardUrl" class="primary full">Copiar enlace</button></dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="app.js"></script>
+</body></html>
