@@ -1,5 +1,7 @@
 (() => {
-  const hostsSelector = "#clientQr, #qrCanvas";
+  const qrHost = document.querySelector("#clientView #clientQr");
+  if (!qrHost) return;
+
   const qrSelector = "canvas, img";
 
   function createLink(href, label, external = true) {
@@ -13,10 +15,10 @@
     return link;
   }
 
-  function enhanceHost(host) {
-    if (host.querySelector(":scope > .qr-flip-stage")) return;
+  function enhanceQr() {
+    if (qrHost.querySelector(":scope > .qr-flip-stage")) return;
 
-    const qrNodes = [...host.querySelectorAll(qrSelector)]
+    const qrNodes = [...qrHost.querySelectorAll(qrSelector)]
       .filter(node => !node.closest(".qr-flip-stage"));
     const visibleQr = qrNodes.find(node => node.getClientRects().length > 0) || qrNodes[0];
     if (!visibleQr) return;
@@ -51,10 +53,10 @@
     const links = document.createElement("div");
     links.className = "qr-flip-links";
     links.append(
-      createLink("https://wa.me/573142613573", "314 261 3573"),
-      createLink("tel:+573142613573", "Llamar", false),
-      createLink("https://www.instagram.com/umbra_ink_cj", "@umbra_ink_cj"),
-      createLink("https://www.facebook.com/share/1JG5Ap5nT4/", "Umbra Ink")
+      createLink("https://wa.me/573142613573?text=Hola%2C%20quisiera%20agendar%20una%20cita%20para%20un%20tatuaje", "WhatsApp"),
+      createLink("https://www.instagram.com/umbra_ink_cj", "Instagram"),
+      createLink("https://www.facebook.com/share/1JG5Ap5nT4/", "Facebook"),
+      createLink("tel:+573142613573", "llamar", false)
     );
 
     const backButton = document.createElement("button");
@@ -63,14 +65,7 @@
     back.append(links, backButton);
     inner.append(front, back);
     stage.append(inner);
-    host.append(stage);
-  }
-
-  function scan(root = document) {
-    if (root instanceof Element && root.matches(hostsSelector)) {
-      enhanceHost(root);
-    }
-    root.querySelectorAll?.(hostsSelector).forEach(enhanceHost);
+    qrHost.append(stage);
   }
 
   function setFlipped(stage, flipped) {
@@ -84,7 +79,7 @@
     stage.querySelector(".qr-flip-back").inert = !flipped;
   }
 
-  document.addEventListener("click", event => {
+  qrHost.addEventListener("click", event => {
     const target = event.target instanceof Element ? event.target : null;
     const stage = target?.closest(".qr-flip-stage");
     if (!stage) return;
@@ -94,35 +89,28 @@
       return;
     }
 
+    event.stopPropagation();
     if (target.closest(".qr-flip-back button")) {
-      event.stopPropagation();
       setFlipped(stage, false);
       return;
     }
 
     setFlipped(stage, !stage.classList.contains("is-flipped"));
-  }, true);
+  });
 
-  document.addEventListener("keydown", event => {
+  qrHost.addEventListener("keydown", event => {
     if (event.key !== "Enter" && event.key !== " ") return;
     const target = event.target instanceof Element ? event.target : null;
     const stage = target?.closest(".qr-flip-stage");
     if (!stage) return;
+
+    event.stopPropagation();
     if (target.closest(".qr-flip-back a, .qr-flip-back button")) return;
 
     event.preventDefault();
     setFlipped(stage, !stage.classList.contains("is-flipped"));
   });
 
-  scan();
-  new MutationObserver(records => {
-    for (const record of records) {
-      if (record.type === "childList") {
-        scan(record.target);
-        record.addedNodes.forEach(node => {
-          if (node instanceof Element) scan(node);
-        });
-      }
-    }
-  }).observe(document.documentElement, { childList: true, subtree: true });
+  enhanceQr();
+  new MutationObserver(enhanceQr).observe(qrHost, { childList: true });
 })();
