@@ -1,16 +1,18 @@
 {
+  "id": "./",
   "name": "UMBRA INK Members Club",
   "short_name": "UMBRA INK",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0c0c0d",
   "theme_color": "#101010",
   "icons": [
     {
-      "src": "assets/umbra-ink-logo.jpg",
-      "sizes": "512x512",
-      "type": "image/jpeg",
-      "purpose": "any maskable"
+      "src": "umbra-ink-logo.webp",
+      "sizes": "1536x1536",
+      "type": "image/webp",
+      "purpose": "any"
     }
   ]
 }
