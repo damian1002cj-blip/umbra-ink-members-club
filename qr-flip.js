@@ -1,6 +1,12 @@
 (() => {
-  const hostsSelector = "#clientQr, #qrCanvas";
+  const hostsSelector = "#clientQr, #qrCanvas, .client-qr-code, [data-qr-container]";
   const qrSelector = "canvas, img";
+  const socialLinks = [
+    ["https://wa.me/573142613573?text=Hola%2C%20quisiera%20agendar%20una%20cita%20para%20un%20tatuaje", "WhatsApp"],
+    ["https://www.instagram.com/umbra_ink_cj", "Instagram"],
+    ["https://www.facebook.com/share/1JG5Ap5nT4/", "Facebook"],
+    ["tel:+573142613573", "llamar", false]
+  ];
 
   function createLink(href, label, external = true) {
     const link = document.createElement("a");
@@ -13,11 +19,52 @@
     return link;
   }
 
-  function enhanceHost(host) {
-    if (host.querySelector(":scope > .qr-flip-stage")) return;
+  function syncBack(stage) {
+    const back = stage.querySelector(".qr-flip-back");
+    if (!back) return;
 
+    let links = back.querySelector(":scope > .qr-flip-links");
+    if (!links) {
+      links = document.createElement("div");
+      links.className = "qr-flip-links";
+    }
+
+    const existingLinks = [...links.querySelectorAll("a")];
+    const linksMatch = existingLinks.length === socialLinks.length && socialLinks.every(([href, label, external = true], index) => {
+      const link = existingLinks[index];
+      return link.getAttribute("href") === href
+        && link.textContent === label
+        && link.getAttribute("target") === (external ? "_blank" : null)
+        && link.getAttribute("rel") === (external ? "noopener noreferrer" : null);
+    });
+    if (!linksMatch) {
+      links.replaceChildren(...socialLinks.map(([href, label, external]) => createLink(href, label, external)));
+    }
+
+    let backButton = back.querySelector(":scope > button");
+    if (!backButton) {
+      backButton = document.createElement("button");
+    }
+    backButton.type = "button";
+    if (backButton.textContent !== "Volver al QR") backButton.textContent = "Volver al QR";
+
+    if (back.children.length !== 2 || back.children[0] !== links || back.children[1] !== backButton) {
+      back.replaceChildren(links, backButton);
+    }
+  }
+
+  function enhanceHost(host) {
+    const stage = host.querySelector(":scope > .qr-flip-stage");
     const qrNodes = [...host.querySelectorAll(qrSelector)]
       .filter(node => !node.closest(".qr-flip-stage"));
+
+    if (stage) {
+      const front = stage.querySelector(".qr-flip-front");
+      if (front) qrNodes.forEach(node => front.append(node));
+      syncBack(stage);
+      return;
+    }
+
     const visibleQr = qrNodes.find(node => node.getClientRects().length > 0) || qrNodes[0];
     if (!visibleQr) return;
 
@@ -26,13 +73,13 @@
     const height = bounds.height || visibleQr.naturalHeight || visibleQr.height;
     if (!width || !height) return;
 
-    const stage = document.createElement("div");
-    stage.className = "qr-flip-stage";
-    stage.style.width = `${Math.round(width)}px`;
-    stage.style.height = `${Math.round(height)}px`;
-    stage.tabIndex = 0;
-    stage.setAttribute("role", "group");
-    stage.setAttribute("aria-label", "Código QR. Pulsa Enter o espacio para ver las redes sociales.");
+    const newStage = document.createElement("div");
+    newStage.className = "qr-flip-stage";
+    newStage.style.width = `${Math.round(width)}px`;
+    newStage.style.height = `${Math.round(height)}px`;
+    newStage.tabIndex = 0;
+    newStage.setAttribute("role", "group");
+    newStage.setAttribute("aria-label", "Código QR. Pulsa Enter o espacio para ver las redes sociales.");
 
     const inner = document.createElement("div");
     inner.className = "qr-flip-inner";
@@ -50,20 +97,15 @@
 
     const links = document.createElement("div");
     links.className = "qr-flip-links";
-    links.append(
-      createLink("https://wa.me/573142613573?text=Hola%2C%20quisiera%20agendar%20una%20cita%20para%20un%20tatuaje", "WhatsApp"),
-      createLink("tel:+573142613573", "llamar", false),
-      createLink("https://www.instagram.com/umbra_ink_cj", "Instagram"),
-      createLink("https://www.facebook.com/share/1JG5Ap5nT4/", "Facebook")
-    );
+    links.append(...socialLinks.map(([href, label, external]) => createLink(href, label, external)));
 
     const backButton = document.createElement("button");
     backButton.type = "button";
     backButton.textContent = "Volver al QR";
     back.append(links, backButton);
     inner.append(front, back);
-    stage.append(inner);
-    host.append(stage);
+    newStage.append(inner);
+    host.append(newStage);
   }
 
   function scan(root = document) {
@@ -122,7 +164,15 @@
         record.addedNodes.forEach(node => {
           if (node instanceof Element) scan(node);
         });
+      } else {
+        const target = record.target instanceof Element ? record.target : record.target.parentElement;
+        const host = target?.closest(hostsSelector);
+        if (host) enhanceHost(host);
+        else {
+          const stage = target?.closest(".qr-flip-stage");
+          if (stage) syncBack(stage);
+        }
       }
     }
-  }).observe(document.documentElement, { childList: true, subtree: true });
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, characterData: true });
 })();
