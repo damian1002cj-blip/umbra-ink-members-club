@@ -1,9 +1,13 @@
 const CACHE_PREFIX = "umbra-ink-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v3`;
+const CACHE_NAME = `${CACHE_PREFIX}v4`;
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
+  "./flip-card.css",
+  "./flip-card.js",
+  "./celebration.css",
+  "./celebration.js",
   "./app.js",
   "./manifest.webmanifest",
   "./umbra-ink-logo.webp",
