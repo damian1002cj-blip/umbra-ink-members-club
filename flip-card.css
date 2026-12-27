@@ -1,0 +1,114 @@
+.client-view .loyalty-card {
+  position: relative;
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  perspective: 1100px;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.flip-card-inner {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 650ms cubic-bezier(.2, .7, .2, 1);
+}
+
+.loyalty-card.is-flipped .flip-card-inner {
+  transform: rotateY(180deg);
+}
+
+.flip-card-front,
+.flip-card-back {
+  width: 100%;
+  border: 1px solid #777;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #1c1c1e, #09090a 80%);
+  box-shadow: 0 18px 40px #0008;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-card-front {
+  position: relative;
+  padding: 18px 17px 16px;
+}
+
+.flip-card-back {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  min-height: 0;
+  padding: 18px;
+  transform: rotateY(180deg);
+}
+
+.flip-card-back-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+.flip-card-back h2 {
+  margin: 0 0 12px;
+  color: #f1efeb;
+  font: 21px Georgia, serif;
+}
+
+.flip-card-back p,
+.flip-card-back li {
+  color: #c7c5c1;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.flip-card-back p {
+  margin: 0 0 10px;
+}
+
+.flip-card-back ul {
+  margin: 0 0 14px;
+  padding-left: 18px;
+}
+
+.flip-card-back li + li {
+  margin-top: 6px;
+}
+
+.flip-card-back button {
+  align-self: flex-end;
+  flex: none;
+  margin-top: auto;
+  padding: 7px 10px;
+  border-color: #ffffff30;
+  background: #ffffff0b;
+  color: #e8e5df;
+  font-size: 11px;
+}
+
+.flip-card-back button:hover {
+  border-color: #c8b887;
+}
+
+@media (max-width: 360px) {
+  .flip-card-front {
+    padding-inline: 13px;
+  }
+
+  .flip-card-back {
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-card-inner {
+    transition-duration: 1ms;
+  }
+}
