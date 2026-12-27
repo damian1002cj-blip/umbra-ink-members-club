@@ -1,6 +1,7 @@
 (() => {
   const hostsSelector = "#clientQr, #qrCanvas";
   const qrSelector = "canvas, img";
+  const whatsappMessage = "Hola, quiero agendar una cita para tatuarme.\n\nMe gustaría recibir información sobre disponibilidad, precios y el proceso para reservar una sesión.\n\n¡Gracias!";
 
   function createLink(href, label, external = true) {
     const link = document.createElement("a");
@@ -51,7 +52,7 @@
     const links = document.createElement("div");
     links.className = "qr-flip-links";
     links.append(
-      createLink("https://wa.me/573142613573", "314 261 3573"),
+      createLink(`https://wa.me/573142613573?text=${encodeURIComponent(whatsappMessage)}`, "314 261 3573"),
       createLink("tel:+573142613573", "Llamar", false),
       createLink("https://www.instagram.com/umbra_ink_cj", "@umbra_ink_cj"),
       createLink("https://www.facebook.com/share/1JG5Ap5nT4/", "Umbra Ink")
