@@ -45,7 +45,7 @@
     if (!backButton) {
       backButton = document.createElement("button");
     }
-    backButton.type = "button";
+    if (backButton.type !== "button") backButton.type = "button";
     if (backButton.textContent !== "Volver al QR") backButton.textContent = "Volver al QR";
 
     if (back.children.length !== 2 || back.children[0] !== links || back.children[1] !== backButton) {
@@ -159,19 +159,19 @@
   scan();
   new MutationObserver(records => {
     for (const record of records) {
+      const target = record.target instanceof Element ? record.target : record.target.parentElement;
+      const host = target?.closest(hostsSelector);
+      if (host) enhanceHost(host);
+      else {
+        const stage = target?.closest(".qr-flip-stage");
+        if (stage) syncBack(stage);
+      }
+
       if (record.type === "childList") {
         scan(record.target);
         record.addedNodes.forEach(node => {
           if (node instanceof Element) scan(node);
         });
-      } else {
-        const target = record.target instanceof Element ? record.target : record.target.parentElement;
-        const host = target?.closest(hostsSelector);
-        if (host) enhanceHost(host);
-        else {
-          const stage = target?.closest(".qr-flip-stage");
-          if (stage) syncBack(stage);
-        }
       }
     }
   }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, characterData: true });
