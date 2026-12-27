@@ -51,10 +51,10 @@
     const links = document.createElement("div");
     links.className = "qr-flip-links";
     links.append(
-      createLink("https://wa.me/573142613573", "314 261 3573"),
-      createLink("tel:+573142613573", "Llamar", false),
-      createLink("https://www.instagram.com/umbra_ink_cj", "@umbra_ink_cj"),
-      createLink("https://www.facebook.com/share/1JG5Ap5nT4/", "Umbra Ink")
+      createLink("https://wa.me/573142613573?text=Hola%2C%20quisiera%20agendar%20una%20cita%20para%20un%20tatuaje", "WhatsApp"),
+      createLink("tel:+573142613573", "llamar", false),
+      createLink("https://www.instagram.com/umbra_ink_cj", "Instagram"),
+      createLink("https://www.facebook.com/share/1JG5Ap5nT4/", "Facebook")
     );
 
     const backButton = document.createElement("button");
