@@ -3,25 +3,40 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101010"><meta name="description" content="UMBRA INK Club de fidelidad">
-  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/umbra-ink-logo.jpg">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="umbra-ink-logo.jpg">
   <link rel="stylesheet" href="styles.css">
   <title>UMBRA INK · Members Club</title>
 </head>
 <body>
-<header class="topbar"><div class="brand"><img src="assets/umbra-ink-logo.jpg" alt="UMBRA INK"><div><b>UMBRA INK</b><small>THE ART OF SHADOWS</small></div></div><button id="installBtn" class="quiet hidden">Instalar</button></header>
+<header class="topbar"><div class="brand"><img src="umbra-ink-logo.jpg" alt="UMBRA INK"><div><b>UMBRA INK</b><small>THE ART OF SHADOWS</small></div></div><button id="installBtn" class="quiet hidden">Instalar</button></header>
 <main>
-  <section id="clientView" class="hidden">
-    <div class="eyebrow">MEMBERS CLUB</div><h1>Tu tarjeta UMBRA</h1><p class="muted">Tus tatuajes cuentan. Tus recompensas permanecen.</p>
+  <section id="clientView" class="client-view hidden">
+    <aside class="notification-banner" aria-live="polite">
+      <img src="umbra-ink-logo.jpg" alt="" class="notification-avatar">
+      <div class="notification-content">
+        <div class="notification-heading"><strong>Umbra ink CJ</strong><span>ahora</span></div>
+        <p id="notificationText">¡Nuevo sello! Ya tienes 0 de 3.</p>
+      </div>
+    </aside>
     <article class="loyalty-card">
-      <div class="card-head"><span>UMBRA INK</span><span class="tag">MEMBER</span></div>
-      <div class="card-name" id="clientName">Cliente</div>
-      <div class="stamp-grid" id="stampGrid"></div>
-      <div class="reward-copy"><strong id="rewardTitle">3 + 1 FLASH</strong><span id="rewardText">Completa tres tatuajes pagados y recibe un Flash gratuito.</span></div>
-      <div class="card-foot"><span id="clientCode">UI-0000</span><span>NO CADUCA</span></div>
+      <header class="card-head">
+        <div class="card-brand"><img src="umbra-ink-logo.jpg" alt=""><strong>Umbra ink CJ</strong></div>
+        <span class="stamp-counter" id="stampCounter">SELLOS 0/3</span>
+      </header>
+      <div class="stamp-zone">
+        <div class="stamp-grid" id="stampGrid"></div>
+        <p class="card-motto">UMBRA INK · THE ART OF SHADOWS</p>
+      </div>
+      <footer class="card-foot">
+        <div><span>PREMIO</span><strong>Tatuaje flash gratis</strong></div>
+        <div><span>CLIENTE</span><strong id="clientName">Cliente</strong></div>
+      </footer>
     </article>
-    <section class="panel"><h2>Tu progreso</h2><p id="progressText">0 de 3 tatuajes completados</p><div class="progress"><i id="progressBar"></i></div><p class="muted small">Al completar tres sellos, se habilita un tatuaje Flash pequeño y minimalista del catálogo UMBRA INK.</p></section>
-    <section class="panel"><h2>Invita a alguien</h2><p class="muted">Comparte tu código. Cuando tu amigo complete y pague su primer tatuaje, ganas un tatuaje Flash.</p><div class="code-row"><code id="referralCode"></code><button id="copyReferral">Copiar código</button></div><button id="shareReferral" class="primary full">Compartir invitación</button><p class="muted small" id="referralStatus"></p></section>
-    <section class="panel"><h2>Tus recompensas</h2><div id="rewardsList" class="empty">Todavía no tienes recompensas disponibles.</div></section>
+    <section class="client-qr" aria-label="Código QR de la tarjeta">
+      <div id="clientQr" class="client-qr-code"></div>
+      <strong>ENSÉÑALA EN CAJA</strong>
+    </section>
+    <p class="card-disclaimer">Los sellos no vencen. Aplica para diseños Flash participantes.</p>
   </section>
 
   <section id="adminView">
