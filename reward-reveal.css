@@ -18,20 +18,112 @@
 }
 
 .client-view.reveal-active .loyalty-card {
-  animation: card-reveal-enter 480ms cubic-bezier(.2, .75, .25, 1) both;
+  animation: card-reveal-enter 500ms cubic-bezier(.2, .75, .25, 1) both;
 }
 
-.client-view.reveal-active .stamp {
+.client-view .stamp-zone {
+  overflow: visible;
+}
+
+.client-view.reveal-active .stamp[data-earned="true"] {
   opacity: 0;
-  transform: scale(.88);
+  transform: scale(.78);
 }
 
 .client-view.reveal-active .stamp.is-revealed {
-  animation: stamp-space-enter 280ms cubic-bezier(.2, .75, .25, 1) both;
+  opacity: 1;
+  transform: scale(1);
 }
 
 .client-view.reveal-active .stamp.is-inked {
-  animation: stamp-ink 440ms cubic-bezier(.16, .75, .25, 1) both;
+  z-index: 2;
+  animation: stamp-impact 700ms cubic-bezier(.16, .75, .25, 1) both;
+}
+
+.client-view .stamp {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  --stamp-pop: 1.18;
+}
+
+.client-view .stamp::before,
+.client-view .stamp::after {
+  position: absolute;
+  z-index: 2;
+  inset: -2px;
+  border: 1px solid #f7e5a1;
+  border-radius: 50%;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+}
+
+.client-view .stamp::after {
+  inset: 3px;
+  border: 0;
+  background: radial-gradient(circle, #fff4bf9c, #edcf6852 35%, transparent 72%);
+}
+
+.client-view .stamp img {
+  position: relative;
+  z-index: 1;
+}
+
+.stamp-burst {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+}
+
+.stamp-burst i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ffe8a0;
+  box-shadow: 0 0 7px 2px #f4d875a6;
+  opacity: 0;
+}
+
+.stamp-burst i:nth-child(1) { --angle: 0deg; }
+.stamp-burst i:nth-child(2) { --angle: 36deg; }
+.stamp-burst i:nth-child(3) { --angle: 72deg; }
+.stamp-burst i:nth-child(4) { --angle: 108deg; }
+.stamp-burst i:nth-child(5) { --angle: 144deg; }
+.stamp-burst i:nth-child(6) { --angle: 180deg; }
+.stamp-burst i:nth-child(7) { --angle: 216deg; }
+.stamp-burst i:nth-child(8) { --angle: 252deg; }
+.stamp-burst i:nth-child(9) { --angle: 288deg; }
+.stamp-burst i:nth-child(10) { --angle: 324deg; }
+
+.client-view .stamp.is-inked::before,
+.client-view .stamp.is-inked::after,
+.client-view .stamp.is-inked .stamp-burst i {
+  animation-play-state: running;
+}
+
+.client-view .stamp.is-inked::before {
+  animation: stamp-energy 700ms ease-out both;
+}
+
+.client-view .stamp.is-inked::after {
+  animation: stamp-flare 540ms ease-out both;
+}
+
+.client-view .stamp.is-inked .stamp-burst i {
+  animation: stamp-particle 620ms cubic-bezier(.15, .65, .25, 1) both;
+}
+
+.client-view .stamp-tier-2 {
+  --stamp-pop: 1.32;
+}
+
+.client-view .stamp-tier-3 {
+  --stamp-pop: 1.46;
 }
 
 .client-view.reveal-active .reward-ready {
@@ -91,20 +183,42 @@
   box-shadow: 0 0 16px #f4d875c9;
 }
 
+.client-view.reveal-finale .loyalty-card {
+  animation: card-finale-impact 560ms cubic-bezier(.2, .75, .25, 1);
+}
+
+.client-view.reveal-finale .stamp-zone::after {
+  animation: finale-card-flash 700ms ease-out both;
+}
+
 @keyframes card-reveal-enter {
   from { opacity: 0; transform: translateY(12px) scale(.985); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-@keyframes stamp-space-enter {
-  from { opacity: 0; transform: scale(.88); }
-  to { opacity: 1; transform: scale(1); }
+@keyframes stamp-impact {
+  0% { opacity: 0; transform: scale(.52) rotate(-12deg); filter: brightness(2.1); }
+  48% { opacity: 1; transform: scale(var(--stamp-pop, 1.18)) rotate(5deg); filter: brightness(1.7); }
+  72% { transform: scale(.94) rotate(-2deg); filter: brightness(1.18); }
+  100% { opacity: 1; transform: scale(1) rotate(0); filter: none; }
 }
 
-@keyframes stamp-ink {
-  0% { opacity: 0; transform: scale(1.3) rotate(-8deg); filter: blur(2px); }
-  65% { opacity: 1; transform: scale(.96) rotate(2deg); filter: blur(0); }
-  100% { opacity: 1; transform: scale(1) rotate(0); filter: none; }
+@keyframes stamp-energy {
+  0% { opacity: .9; transform: scale(.68); box-shadow: 0 0 0 0 #f4d87500; }
+  55% { opacity: .8; box-shadow: 0 0 0 7px #f4d87554, 0 0 22px 9px #f4d87570; }
+  100% { opacity: 0; transform: scale(1.55); box-shadow: 0 0 0 16px #f4d87500, 0 0 28px 12px #f4d87500; }
+}
+
+@keyframes stamp-flare {
+  0% { opacity: 0; transform: scale(.35); }
+  25% { opacity: .9; }
+  100% { opacity: 0; transform: scale(1.65); }
+}
+
+@keyframes stamp-particle {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--angle)) translateY(0) scale(.4); }
+  28% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--angle)) translateY(-38px) scale(.15); }
 }
 
 @keyframes stamp-anticipation {
@@ -117,10 +231,31 @@
   50% { filter: brightness(1.25); box-shadow: 0 0 14px #e4cd8299; }
 }
 
+@keyframes card-finale-impact {
+  0%, 100% { transform: translateX(0) scale(1); }
+  22% { transform: translateX(-2px) scale(1.012); }
+  45% { transform: translateX(2px) scale(1.008); }
+  68% { transform: translateX(-1px) scale(1.003); }
+}
+
+@keyframes finale-card-flash {
+  0% { background-color: #f1d77d00; }
+  32% { background-color: #f1d77d25; }
+  100% { background-color: #f1d77d00; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .client-view.reveal-active .loyalty-card,
   .client-view.reveal-active .stamp.is-revealed,
-  .client-view.reveal-active .stamp.is-inked {
+  .client-view.reveal-active .stamp.is-inked,
+  .client-view.reveal-finale .loyalty-card,
+  .client-view.reveal-finale .stamp-zone::after {
+    animation: none;
+  }
+
+  .client-view .stamp.is-inked::before,
+  .client-view .stamp.is-inked::after,
+  .client-view .stamp.is-inked .stamp-burst i {
     animation: none;
   }
 

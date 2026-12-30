@@ -108,7 +108,10 @@
       const complete = number <= stamps;
       const label = complete ? `Sello ${number} completado` : `Sello ${number}`;
       const content = complete ? '<img src="1796765905195.jpg" alt="">' : `SELLO ${number}`;
-      return `<div class="stamp${complete ? " done" : ""}" data-earned="${complete}" aria-label="${label}">${content}</div>`;
+      const particles = '<span class="stamp-burst" aria-hidden="true">'
+        + Array.from({ length: 10 }, () => "<i></i>").join("")
+        + "</span>";
+      return `<div class="stamp${complete ? " done" : ""}" data-earned="${complete}" aria-label="${label}">${particles}${content}</div>`;
     }).join("");
     $("#stampGrid").insertAdjacentHTML("afterend", `
       <div class="stamp-progress" role="progressbar" aria-label="Progreso de sellos"

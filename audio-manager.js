@@ -15,6 +15,8 @@
   let unlocked = false;
   let currentAudio = null;
   let queuedSound = null;
+  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+  let audioContext = null;
 
   try {
     enabled = window.localStorage.getItem(preferenceKey) === "true";
@@ -62,10 +64,7 @@
 
   function play(name) {
     if (!enabled || !sounds[name]) return false;
-    if (!unlocked) {
-      if (name === "open") queuedSound = name;
-      return false;
-    }
+    if (!unlocked) return false;
     queuedSound = name;
     playQueued();
     return true;
@@ -73,7 +72,47 @@
 
   function unlockAudio() {
     unlocked = true;
+    if (AudioContextConstructor && !audioContext) {
+      audioContext = new AudioContextConstructor();
+    }
+    if (audioContext?.state === "suspended") {
+      audioContext.resume().catch(error => {
+        if (error.name !== "NotAllowedError") {
+          console.warn("Could not resume the audio context", error);
+        }
+      });
+    }
     playQueued();
+  }
+
+  function playTone(frequency, startTime, duration, volume) {
+    if (!audioContext || audioContext.state !== "running") return;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(frequency, startTime);
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(startTime);
+    oscillator.stop(startTime + duration + 0.03);
+  }
+
+  function playStamp(index) {
+    if (!enabled || !unlocked || !audioContext || audioContext.state !== "running") return false;
+    const notes = [523.25, 659.25, 783.99];
+    playTone(notes[Math.max(0, Math.min(notes.length - 1, index - 1))], audioContext.currentTime, 0.34, 0.13);
+    return true;
+  }
+
+  function playFinal(completed) {
+    if (!enabled || !unlocked || !audioContext || audioContext.state !== "running") return false;
+    const start = audioContext.currentTime;
+    const notes = completed ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99];
+    notes.forEach((note, index) => playTone(note, start + index * 0.045, 0.62, 0.1));
+    return true;
   }
 
   document.addEventListener("pointerdown", unlockAudio, { capture: true, once: true });
@@ -86,6 +125,8 @@
   window.UmbraAudioManager = {
     get enabled() { return enabled; },
     play,
+    playStamp,
+    playFinal,
     setEnabled
   };
 })();
