@@ -1,4 +1,4 @@
-.card-celebration-confetti {
+.card-celebration-particles {
   position: fixed;
   z-index: 1000;
   inset: 0;
@@ -6,16 +6,30 @@
   pointer-events: none;
 }
 
-.card-celebration-confetti span {
+.card-celebration-flash {
   position: absolute;
-  top: -12px;
-  left: var(--x);
-  width: 8px;
-  height: 12px;
-  border-radius: 2px;
-  background: hsl(var(--hue) 78% 66%);
+  top: 50%;
+  left: 50%;
+  width: min(52vw, 230px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f8e9ba8c 0, #e1c66c47 18%, #d2ae3520 42%, transparent 72%);
   opacity: 0;
-  animation: card-confetti-fall 2.8s cubic-bezier(.2, .65, .4, 1) var(--delay) forwards;
+  transform: translate(-50%, -50%) scale(.35);
+  animation: reward-central-flash 850ms ease-out both;
+}
+
+.card-celebration-particles span {
+  position: absolute;
+  top: 46%;
+  left: var(--x);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #e8d28d;
+  box-shadow: 0 0 9px 2px #e8d28d9c;
+  opacity: 0;
+  animation: reward-sparkle 1.8s ease-out var(--delay) both;
 }
 
 .card-celebration {
@@ -27,21 +41,30 @@
   align-items: center;
   gap: 12px;
   width: min(92vw, 440px);
-  padding: 13px 14px 13px 17px;
+  padding: 14px 14px 14px 17px;
   transform: translateX(-50%);
   border: 1px solid #c8b887;
   border-radius: 14px;
-  background: #201d16;
-  box-shadow: 0 12px 32px #0009;
+  background: linear-gradient(135deg, #29251b, #171615);
+  box-shadow: 0 12px 32px #0009, 0 0 26px #c8b8872b;
   color: #f3e5bd;
-  font-size: 14px;
-  font-weight: 650;
-  line-height: 1.4;
-  animation: card-celebration-enter 220ms ease-out both;
+  animation: card-celebration-enter 280ms ease-out both;
 }
 
 .card-celebration > span {
+  display: grid;
   flex: 1;
+  gap: 4px;
+}
+
+.card-celebration strong {
+  font-size: 13px;
+  letter-spacing: 1.4px;
+}
+
+.card-celebration small {
+  color: #d0c8b3;
+  font-size: 12px;
 }
 
 .card-celebration-close {
@@ -55,34 +78,23 @@
   line-height: 1;
 }
 
-@keyframes card-confetti-fall {
-  0% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) rotate(0);
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(var(--drift), 105vh, 0) rotate(var(--rotation));
-  }
+@keyframes reward-sparkle {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) scale(.5); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--drift), -40vh, 0) scale(.2); }
+}
+
+@keyframes reward-central-flash {
+  20% { opacity: .8; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.4); }
 }
 
 @keyframes card-celebration-enter {
-  from {
-    opacity: 0;
-    margin-top: -8px;
-  }
-  to {
-    opacity: 1;
-    margin-top: 0;
-  }
+  from { opacity: 0; margin-top: -8px; }
+  to { opacity: 1; margin-top: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card-celebration-confetti {
-    display: none;
-  }
-
-  .card-celebration {
-    animation: none;
-  }
+  .card-celebration-particles { display: none; }
+  .card-celebration { animation: none; }
 }

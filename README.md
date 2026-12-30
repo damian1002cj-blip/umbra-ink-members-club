@@ -10,6 +10,8 @@ Tarjetas de fidelidad de UMBRA INK con panel privado, tarjetas públicas individ
 - Historial persistente de sellos y recompensas con identidad del administrador.
 - La tarjeta pública consulta exclusivamente `get_member_card(p_code)` y no devuelve ni muestra el teléfono.
 - PWA con shell estático cacheado, estrategia de red primero y limpieza de versiones anteriores.
+- Revelación visual de sellos basada exclusivamente en el estado recibido de `get_member_card`; las animaciones no escriben datos.
+- Efectos de sonido locales opcionales, con preferencia guardada en el dispositivo y reproducción habilitada tras interacción del usuario.
 
 ## Requisitos de Supabase y puesta en marcha
 
@@ -54,4 +56,6 @@ El icono WebP con extensión correcta se incluye como `umbra-ink-logo.webp`; se 
 
 ## Comprobaciones
 
-Validaciones locales del código y recursos se pueden ejecutar con `node --check app.js`, `node --check sw.js` y validación JSON del manifiesto. Las operaciones que requieren una cuenta Auth, base de datos Supabase y dispositivo Android deben comprobarse después de aplicar la migración y publicar; no se consideran ejecutadas por esta entrega.
+Validaciones locales del código y recursos se pueden ejecutar con `node --check app.js`, `node --check audio-manager.js`, `node --check reward-reveal.js`, `node --check celebration.js`, `node --check sw.js` y validación JSON del manifiesto. Las operaciones que requieren una cuenta Auth, base de datos Supabase y dispositivo Android deben comprobarse después de aplicar la migración y publicar; no se consideran ejecutadas por esta entrega.
+
+Los sonidos originales están incluidos en `sounds/` y el service worker los precarga junto con el shell PWA. La tarjeta ofrece un control para activar o desactivar el audio; las animaciones visuales continúan funcionando con el audio apagado o con movimiento reducido.

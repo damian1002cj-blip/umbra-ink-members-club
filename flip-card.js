@@ -57,13 +57,18 @@
 
     const backButton = target.closest("[data-flip-back]");
     if (backButton) {
-      backButton.closest(".loyalty-card")?.classList.remove("is-flipped");
+      const card = backButton.closest(".loyalty-card");
+      if (card?.classList.contains("is-flipped")) {
+        card.classList.remove("is-flipped");
+        window.UmbraAudioManager?.play("flip");
+      }
       return;
     }
 
     const card = target.closest(".client-view .loyalty-card");
     if (!card || target.closest(ignoreSelector)) return;
     card.classList.toggle("is-flipped");
+    window.UmbraAudioManager?.play("flip");
   });
 
   document.addEventListener("keydown", event => {
@@ -74,6 +79,7 @@
 
     event.preventDefault();
     card.classList.toggle("is-flipped");
+    window.UmbraAudioManager?.play("flip");
   });
 
   if (document.readyState === "loading") {

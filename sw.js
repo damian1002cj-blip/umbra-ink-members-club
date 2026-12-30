@@ -1,14 +1,26 @@
 const CACHE_PREFIX = "umbra-ink-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v4`;
+const CACHE_NAME = `${CACHE_PREFIX}v6`;
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./flip-card.css",
   "./flip-card.js",
+  "./qr-flip.css",
+  "./qr-flip.js",
   "./celebration.css",
   "./celebration.js",
+  "./reward-reveal.css",
+  "./audio-manager.js",
+  "./reward-reveal.js",
   "./app.js",
+  "./sounds/card-open.wav",
+  "./sounds/stamp.wav",
+  "./sounds/glow.wav",
+  "./sounds/progress.wav",
+  "./sounds/reward.wav",
+  "./sounds/button.wav",
+  "./sounds/flip.wav",
   "./manifest.webmanifest",
   "./umbra-ink-logo.webp",
   "./1796765860569.jpg",
