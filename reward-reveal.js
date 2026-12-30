@@ -67,6 +67,7 @@
     if (count > 0) celebrateFinal(count, rewards);
     view.classList.remove("reveal-active");
     document.querySelector("#skipRevealBtn").classList.add("hidden");
+    window.UmbraAudioManager?.completeStampSequence();
     active = null;
   }
 
@@ -86,10 +87,12 @@
       await wait(480);
       view.classList.remove("reveal-active");
       document.querySelector("#skipRevealBtn").classList.add("hidden");
+      window.UmbraAudioManager?.completeStampSequence();
       active = null;
       return;
     }
 
+    window.UmbraAudioManager?.prepareStampSequence(stamps);
     await wait(560);
     for (let index = 0; index < stamps; index += 1) {
       if (active.skip) break;

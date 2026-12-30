@@ -13,98 +13,71 @@
   };
   const interactionSounds = {
     qrFlip: [[440, 0, 0.16, 0.08], [660, 0.065, 0.13, 0.06]],
+    qrReturn: [[660, 0, 0.12, 0.07], [440, 0.045, 0.16, 0.06]],
     qrConfirm: [[880, 0, 0.1, 0.045]],
     instagram: [[740, 0, 0.075, 0.055], [988, 0.045, 0.085, 0.045]],
     facebook: [[659, 0, 0.1, 0.045]],
     whatsapp: [[523, 0, 0.08, 0.05], [784, 0.05, 0.1, 0.045]],
     phone: [[440, 0, 0.12, 0.045]]
   };
-  let enabled = false;
-  let unlocked = false;
-  let currentAudio = null;
-  let queuedSound = null;
-  let queuedInteraction = null;
-  const activeTones = new Set();
+  const stampNotes = [523.25, 659.25, 783.99];
   const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+  const decodedSounds = new Map();
+  const activeSources = new Set();
+  const activeTones = new Set();
+  let enabled = true;
+  let unlocked = false;
   let audioContext = null;
+  let pendingInteractions = [];
+  let pendingSounds = [];
+  let stampSequence = null;
+  let lateStampFallback = false;
 
   try {
-    enabled = window.localStorage.getItem(preferenceKey) === "true";
+    const preference = window.localStorage.getItem(preferenceKey);
+    enabled = preference !== "false";
   } catch (error) {
     console.warn("Could not read the sound preference", error);
   }
 
-  function setEnabled(value) {
+  function publishState() {
+    document.dispatchEvent(new CustomEvent("umbra-audio-state-change", {
+      detail: { enabled }
+    }));
+  }
+
+  function setEnabled(value, persist = true) {
     enabled = Boolean(value);
-    try {
-      window.localStorage.setItem(preferenceKey, String(enabled));
-    } catch (error) {
-      console.warn("Could not save the sound preference", error);
+    if (persist) {
+      try {
+        window.localStorage.setItem(preferenceKey, String(enabled));
+      } catch (error) {
+        console.warn("Could not save the sound preference", error);
+      }
     }
+
     if (!enabled) {
-      queuedSound = null;
-      queuedInteraction = null;
-      currentAudio?.pause();
-      currentAudio = null;
-      stopActiveTones();
-    } else {
-      playQueued();
-      playQueuedInteraction();
+      pendingInteractions = [];
+      pendingSounds = [];
+      stampSequence = null;
+      lateStampFallback = false;
+      activeSources.forEach(source => source.stop());
+      activeTones.forEach(oscillator => oscillator.stop());
+      activeSources.clear();
+      activeTones.clear();
     }
+    publishState();
   }
 
-  function playQueued() {
-    if (!enabled || !unlocked || currentAudio || !queuedSound) return;
-    const name = queuedSound;
-    queuedSound = null;
-    queuedInteraction = null;
-    stopActiveTones();
-    const audio = new Audio(sounds[name]);
-    audio.preload = "auto";
-    audio.volume = name === "reward" ? 0.3 : 0.18;
-    currentAudio = audio;
-    audio.addEventListener("ended", () => {
-      if (currentAudio === audio) {
-        currentAudio = null;
-        playQueued();
-      }
-    }, { once: true });
-    audio.play().catch(error => {
-      if (currentAudio === audio) currentAudio = null;
-      if (error.name !== "NotAllowedError") {
-        console.warn(`Could not play the ${name} sound`, error);
-      }
-    });
-  }
-
-  function play(name) {
-    if (!enabled || !sounds[name]) return false;
-    if (!unlocked) return false;
-    queuedSound = name;
-    playQueued();
-    return true;
-  }
-
-  function unlockAudio() {
-    unlocked = true;
-    if (AudioContextConstructor && !audioContext) {
+  function getAudioContext() {
+    if (!audioContext && AudioContextConstructor) {
       audioContext = new AudioContextConstructor();
     }
-    if (audioContext?.state === "suspended") {
-      audioContext.resume()
-        .then(playQueuedInteraction)
-        .catch(error => {
-          if (error.name !== "NotAllowedError") {
-            console.warn("Could not resume the audio context", error);
-          }
-        });
-    }
-    playQueued();
-    playQueuedInteraction();
+    return audioContext;
   }
 
   function playTone(frequency, startTime, duration, volume) {
-    if (!audioContext || audioContext.state !== "running") return;
+    if (!audioContext || audioContext.state !== "running" || !enabled) return false;
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
     oscillator.type = "sine";
@@ -118,23 +91,12 @@
     oscillator.addEventListener("ended", () => activeTones.delete(oscillator), { once: true });
     oscillator.start(startTime);
     oscillator.stop(startTime + duration + 0.03);
+    return true;
   }
 
-  function stopActiveTones() {
-    activeTones.forEach(oscillator => oscillator.stop());
-    activeTones.clear();
-  }
-
-  function playInteraction(name) {
+  function playInteractionNow(name) {
     const notes = interactionSounds[name];
-    if (!enabled || !unlocked || !notes || !audioContext || currentAudio) return false;
-    if (audioContext.state !== "running") {
-      queuedInteraction = name;
-      return false;
-    }
-
-    queuedInteraction = null;
-    stopActiveTones();
+    if (!notes || !enabled || !audioContext || audioContext.state !== "running") return false;
     const start = audioContext.currentTime;
     notes.forEach(([frequency, offset, duration, volume]) => {
       playTone(frequency, start + offset, duration, volume);
@@ -142,33 +104,155 @@
     return true;
   }
 
-  function playQueuedInteraction() {
-    if (!queuedInteraction || !enabled || !unlocked || currentAudio || !audioContext || audioContext.state !== "running") return;
-    playInteraction(queuedInteraction);
+  function playPendingStampSequence() {
+    if (!enabled || !stampSequence
+      || !audioContext || audioContext.state !== "running") return;
+    const pendingNotes = stampSequence.notes.filter((_, index) =>
+      stampSequence.attempted.has(index) && !stampSequence.played.has(index));
+    if (!pendingNotes.length) return;
+    const start = audioContext.currentTime + 0.02;
+    let offset = 0;
+    stampSequence.notes.forEach((note, index) => {
+      if (!stampSequence.attempted.has(index) || stampSequence.played.has(index)) return;
+      playTone(note, start + offset * 0.22, 0.34, 0.13);
+      stampSequence.played.add(index);
+      offset += 1;
+    });
+  }
+
+  function flushPendingAudio() {
+    if (!enabled || !unlocked || !audioContext || audioContext.state !== "running") return;
+    const interactions = pendingInteractions;
+    pendingInteractions = [];
+    interactions.forEach(playInteractionNow);
+    const queuedSounds = pendingSounds;
+    pendingSounds = [];
+    queuedSounds.forEach(playSoundNow);
+    playPendingStampSequence();
+    if (lateStampFallback) {
+      lateStampFallback = false;
+      playTone(659.25, audioContext.currentTime, 0.18, 0.08);
+    }
+  }
+
+  function unlockAudio() {
+    if (!enabled || !AudioContextConstructor) return;
+    unlocked = true;
+    const context = getAudioContext();
+    if (!context) return;
+
+    if (context.state === "suspended") {
+      context.resume().then(flushPendingAudio).catch(error => {
+        if (error.name !== "NotAllowedError") {
+          console.warn("Could not resume the audio context", error);
+        }
+      });
+    } else {
+      flushPendingAudio();
+    }
+  }
+
+  function playSoundNow(name) {
+    if (!enabled || !unlocked || !audioContext || audioContext.state !== "running") return false;
+    let decoded = decodedSounds.get(name);
+    if (!decoded) {
+      decoded = fetch(sounds[name])
+        .then(response => {
+          if (!response.ok) throw new Error(`Could not load ${sounds[name]} (${response.status})`);
+          return response.arrayBuffer();
+        })
+        .then(buffer => audioContext.decodeAudioData(buffer))
+        .catch(error => {
+          decodedSounds.delete(name);
+          console.warn(`Could not load the ${name} sound`, error);
+          return null;
+        });
+      decodedSounds.set(name, decoded);
+    }
+
+    decoded.then(buffer => {
+      if (!buffer || !enabled || !unlocked || audioContext.state !== "running") return;
+      const source = audioContext.createBufferSource();
+      const gain = audioContext.createGain();
+      source.buffer = buffer;
+      gain.gain.value = name === "reward" ? 0.3 : 0.18;
+      source.connect(gain);
+      gain.connect(audioContext.destination);
+      activeSources.add(source);
+      source.addEventListener("ended", () => activeSources.delete(source), { once: true });
+      source.start();
+    });
+    return true;
+  }
+
+  function play(name) {
+    if (!enabled || !sounds[name] || !unlocked) return false;
+    if (!audioContext || audioContext.state !== "running") {
+      pendingSounds.push(name);
+      return false;
+    }
+    return playSoundNow(name);
+  }
+
+  function playInteraction(name) {
+    if (!enabled || !interactionSounds[name]) return false;
+    if (!unlocked || audioContext?.state === "suspended") unlockAudio();
+    if (!unlocked || !audioContext || audioContext.state !== "running") {
+      if (unlocked) pendingInteractions.push(name);
+      return false;
+    }
+    return playInteractionNow(name);
+  }
+
+  function prepareStampSequence(count) {
+    if (!enabled || count <= 0) {
+      stampSequence = null;
+      lateStampFallback = false;
+      return;
+    }
+    stampSequence = {
+      notes: stampNotes.slice(0, Math.min(stampNotes.length, count)),
+      attempted: new Set(),
+      played: new Set()
+    };
+    lateStampFallback = false;
   }
 
   function playStamp(index) {
-    if (!enabled || !unlocked || !audioContext || audioContext.state !== "running") return false;
-    stopActiveTones();
-    const notes = [523.25, 659.25, 783.99];
-    playTone(notes[Math.max(0, Math.min(notes.length - 1, index - 1))], audioContext.currentTime, 0.34, 0.13);
-    return true;
+    if (!enabled || !Number.isFinite(index) || index < 1 || index > stampNotes.length) return false;
+    const noteIndex = Math.floor(index) - 1;
+    if (stampSequence?.played.has(noteIndex)) return true;
+    stampSequence?.attempted.add(noteIndex);
+    if (!unlocked || !audioContext || audioContext.state !== "running") return false;
+    const played = playTone(stampNotes[noteIndex], audioContext.currentTime, 0.34, 0.13);
+    if (played) stampSequence?.played.add(noteIndex);
+    return played;
+  }
+
+  function completeStampSequence() {
+    if (!stampSequence) return;
+    if (enabled
+      && stampSequence.played.size < stampSequence.notes.length) {
+      lateStampFallback = true;
+    }
+    stampSequence = null;
   }
 
   function playFinal(completed) {
-    if (!enabled || !unlocked || !audioContext || audioContext.state !== "running") return false;
-    stopActiveTones();
-    const start = audioContext.currentTime;
-    const notes = completed ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99];
-    notes.forEach((note, index) => playTone(note, start + index * 0.045, 0.62, 0.1));
-    return true;
+    if (!completed || !enabled || !unlocked || !audioContext || audioContext.state !== "running") return false;
+    return playTone(1046.5, audioContext.currentTime, 0.34, 0.1);
   }
 
   document.addEventListener("pointerdown", unlockAudio, { capture: true, once: true });
   document.addEventListener("keydown", unlockAudio, { capture: true, once: true });
   document.addEventListener("click", event => {
+    if (enabled) unlockAudio();
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest("#clientView button:not(#soundToggle)")) play("button");
+  });
+  window.addEventListener("storage", event => {
+    if (event.key !== preferenceKey) return;
+    setEnabled(event.newValue !== "false", false);
   });
 
   window.UmbraAudioManager = {
@@ -177,6 +261,8 @@
     playInteraction,
     playStamp,
     playFinal,
+    prepareStampSequence,
+    completeStampSequence,
     setEnabled
   };
 })();
