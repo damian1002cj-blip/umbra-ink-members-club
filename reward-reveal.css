@@ -45,6 +45,13 @@
   isolation: isolate;
   overflow: visible;
   --stamp-pop: 1.18;
+  border-color: #a88746;
+  box-shadow:
+    0 0 0 1px #a88746,
+    0 0 0 2px #382713a6,
+    inset 0 1px 1px #fff0c22e,
+    inset 0 -2px 3px #000b,
+    0 2px 5px #0009;
 }
 
 .client-view .stamp::before,
@@ -136,7 +143,11 @@
   margin: 0 auto 12px;
   overflow: hidden;
   border-radius: 4px;
-  background: #ffffff25;
+  background: linear-gradient(180deg, #fff0c218, #70552a38 45%, #0009);
+  box-shadow:
+    inset 0 1px 1px #fff0c22b,
+    inset 0 -1px 2px #000c,
+    0 0 0 1px #70552a99;
 }
 
 .stamp-progress > span {
@@ -149,8 +160,11 @@
   width: 0;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #9b8959, #e4d3a2);
-  box-shadow: 0 0 10px #d8c48680;
+  background: linear-gradient(180deg, #fff0c2, #e8d5a0 24%, #a88746 62%, #70552a);
+  box-shadow:
+    inset 0 1px 1px #fff0c280,
+    inset 0 -1px 1px #382713a6,
+    0 0 8px #e8d5a04d;
   transition: width 420ms cubic-bezier(.2, .7, .2, 1);
 }
 
@@ -170,7 +184,7 @@
 
 .client-view .stamp.is-anticipating {
   border-color: #e2ca84;
-  box-shadow: 0 0 12px #d5bd7280, inset 0 0 14px #c7a94b26;
+  box-shadow: 0 0 0 1px #a88746, 0 0 0 2px #382713a6, 0 0 12px #d5bd7280, inset 0 0 14px #c7a94b26;
   animation: stamp-anticipation 1.8s ease-in-out infinite;
 }
 
@@ -222,8 +236,8 @@
 }
 
 @keyframes stamp-anticipation {
-  0%, 100% { box-shadow: 0 0 8px #d5bd7240, inset 0 0 8px #c7a94b15; }
-  50% { box-shadow: 0 0 17px #e4cd8299, inset 0 0 15px #c7a94b3a; }
+  0%, 100% { box-shadow: 0 0 0 1px #a88746, 0 0 0 2px #382713a6, 0 0 8px #d5bd7240, inset 0 0 8px #c7a94b15; }
+  50% { box-shadow: 0 0 0 1px #a88746, 0 0 0 2px #382713a6, 0 0 17px #e4cd8299, inset 0 0 15px #c7a94b3a; }
 }
 
 @keyframes progress-anticipation {
