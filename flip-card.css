@@ -23,13 +23,16 @@
 .flip-card-front,
 .flip-card-back {
   width: 100%;
+  overflow: hidden;
   border: 1px solid transparent;
   border-radius: 20px;
   background:
+    linear-gradient(145deg, #080808a8, #080808bd) padding-box,
     radial-gradient(ellipse at 14% 0%, #e8d5a00f, transparent 48%) padding-box,
     radial-gradient(ellipse at 100% 100%, #a887460a, transparent 38%) padding-box,
     repeating-linear-gradient(135deg, #ffffff03 0 1px, transparent 1px 5px) padding-box,
     repeating-radial-gradient(circle at 50% 45%, transparent 0 30px, #ffffff03 31px 32px, transparent 33px 52px) padding-box,
+    url("umbra-card-texture.png") center / cover no-repeat padding-box,
     linear-gradient(145deg, #171614, #090908 72%, #11100e) padding-box,
     linear-gradient(135deg, #70552a, #fff0c2 13%, #a88746 31%, #382713 57%, #e8d5a0 78%, #70552a) border-box;
   box-shadow:
