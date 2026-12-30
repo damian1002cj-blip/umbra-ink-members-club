@@ -36,10 +36,17 @@
     particles.setAttribute("aria-hidden", "true");
     const flash = document.createElement("div");
     flash.className = "card-celebration-flash";
-    particles.append(flash);
-    for (let index = 0; index < 18; index += 1) {
+    const waves = document.createElement("div");
+    waves.className = "card-celebration-waves";
+    for (let index = 0; index < 3; index += 1) {
+      const wave = document.createElement("i");
+      wave.style.setProperty("--delay", `${index * 0.16}s`);
+      waves.append(wave);
+    }
+    particles.append(flash, waves);
+    for (let index = 0; index < 24; index += 1) {
       const particle = document.createElement("span");
-      particle.style.setProperty("--x", `${(index * 47) % 100}%`);
+      particle.style.setProperty("--x", `${(index * 41) % 100}%`);
       particle.style.setProperty("--drift", `${(index % 2 ? 1 : -1) * (18 + (index % 5) * 7)}px`);
       particle.style.setProperty("--delay", `${(index % 6) * 0.08}s`);
       particles.append(particle);

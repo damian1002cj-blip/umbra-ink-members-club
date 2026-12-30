@@ -8,30 +8,19 @@
   let revealPromise = null;
 
   function wait(milliseconds) {
-    if (!active || active.skip || reducedMotion.matches) return Promise.resolve();
+    if (!active || active.skip) return Promise.resolve();
+    if (reducedMotion.matches) milliseconds = Math.min(milliseconds, 320);
     return new Promise(resolve => {
-      const timer = window.setTimeout(() => {
+      let timer;
+      const finishWait = () => {
         active?.timers.delete(timer);
+        active?.resolvers.delete(finishWait);
         resolve();
-      }, milliseconds);
+      };
+      timer = window.setTimeout(finishWait, milliseconds);
       active.timers.add(timer);
-      active.resolvers.add(resolve);
+      active.resolvers.add(finishWait);
     });
-  }
-
-  function finish() {
-    const view = document.querySelector("#clientView");
-    const stamps = [...view.querySelectorAll(".stamp")];
-    stamps.forEach(stamp => {
-      stamp.classList.add("is-revealed");
-      if (stamp.dataset.earned === "true") stamp.classList.add("is-inked");
-    });
-    const count = stamps.filter(stamp => stamp.dataset.earned === "true").length;
-    updateProgress(count);
-    if (count === 2) showAnticipation();
-    else if (count === MAX_STAMPS) showReward();
-    view.classList.remove("reveal-active");
-    document.querySelector("#skipRevealBtn").classList.add("hidden");
   }
 
   function updateProgress(count) {
@@ -46,21 +35,39 @@
     if (status) status.textContent = message;
   }
 
-  function showAnticipation() {
-    const thirdStamp = document.querySelectorAll("#stampGrid .stamp")[2];
-    thirdStamp?.classList.add("is-anticipating");
-    document.querySelector("#clientView").classList.add("reveal-anticipating");
-    setStatus("UN PASO MÁS CERCA");
-    window.UmbraAudioManager?.play("glow");
+  function celebrateFinal(count, rewards) {
+    const view = document.querySelector("#clientView");
+    const completed = count === MAX_STAMPS && rewards > 0;
+    view.classList.add("reveal-finale");
+    window.setTimeout(() => view.classList.remove("reveal-finale"), 1100);
+    window.UmbraAudioManager?.playFinal(completed);
+
+    if (completed) {
+      view.classList.add("reveal-complete");
+      setStatus("RECOMPENSA DESBLOQUEADA");
+      window.UmbraCelebration?.show(
+        "¡RECOMPENSA DESBLOQUEADA!",
+        "Tatuaje Flash gratis disponible en el estudio."
+      );
+    } else if (count === 2) {
+      setStatus("¡UN PASO MÁS CERCA!");
+    } else if (count === 1) {
+      setStatus("¡BUEN COMIENZO! SIGUE SUMANDO SELLOS.");
+    }
   }
 
-  function showReward() {
-    const rewards = Number(document.querySelector("#stampGrid")?.dataset.rewards || 0);
-    if (rewards < 1) return;
-    document.querySelector("#clientView").classList.add("reveal-complete");
-    setStatus("RECOMPENSA DESBLOQUEADA");
-    window.UmbraAudioManager?.play("reward");
-    window.UmbraCelebration?.show("RECOMPENSA DESBLOQUEADA", "Tatuaje Flash gratis disponible en el estudio.");
+  function finish(count, rewards) {
+    const view = document.querySelector("#clientView");
+    const stamps = [...view.querySelectorAll(".stamp")];
+    stamps.forEach((stamp, index) => {
+      stamp.classList.add("is-revealed");
+      if (index < count) stamp.classList.add("is-inked");
+    });
+    updateProgress(count);
+    if (count > 0) celebrateFinal(count, rewards);
+    view.classList.remove("reveal-active");
+    document.querySelector("#skipRevealBtn").classList.add("hidden");
+    active = null;
   }
 
   async function reveal({ stamps, rewards }) {
@@ -74,43 +81,29 @@
     window.UmbraAudioManager?.play("open");
 
     if (stamps === 0) {
-      for (const slot of slots) {
-        await wait(45);
-        if (active.skip) break;
-        slot.classList.add("is-revealed");
-      }
-    } else if (reducedMotion.matches) {
-      slots.forEach(slot => slot.classList.add("is-revealed"));
-      for (let index = 0; index < stamps; index += 1) {
-        slots[index].classList.add("is-inked");
-      }
-      updateProgress(stamps);
-    } else {
-      let revealedStamps = 0;
-      for (const slot of slots) {
-        await wait(135);
-        if (active.skip) break;
-        slot.classList.add("is-revealed");
-        if (slot.dataset.earned === "true") {
-          slot.classList.add("is-inked");
-          revealedStamps += 1;
-          window.UmbraAudioManager?.play("stamp");
-          updateProgress(revealedStamps);
-        }
-      }
+      updateProgress(0);
+      setStatus("EMPIEZA A COLECCIONAR TUS SELLOS.");
+      await wait(480);
+      view.classList.remove("reveal-active");
+      document.querySelector("#skipRevealBtn").classList.add("hidden");
+      active = null;
+      return;
     }
 
-    if (stamps > 0) {
-      window.UmbraAudioManager?.play("progress");
-      await wait(190);
+    await wait(560);
+    for (let index = 0; index < stamps; index += 1) {
+      if (active.skip) break;
+      if (index > 0) await wait(620);
+      if (active.skip) break;
+
+      const stamp = slots[index];
+      stamp.classList.add(`stamp-tier-${index + 1}`, "is-revealed", "is-inked");
+      window.UmbraAudioManager?.playStamp(index + 1);
+      updateProgress(index + 1);
     }
 
-    if (active.skip) finish();
-    else if (stamps === 2) showAnticipation();
-    else if (stamps === MAX_STAMPS) showReward();
-    view.classList.remove("reveal-active");
-    document.querySelector("#skipRevealBtn").classList.add("hidden");
-    active = null;
+    await wait(720);
+    finish(stamps, rewards);
   }
 
   function skip() {

@@ -10,8 +10,8 @@ Tarjetas de fidelidad de UMBRA INK con panel privado, tarjetas públicas individ
 - Historial persistente de sellos y recompensas con identidad del administrador.
 - La tarjeta pública consulta exclusivamente `get_member_card(p_code)` y no devuelve ni muestra el teléfono.
 - PWA con shell estático cacheado, estrategia de red primero y limpieza de versiones anteriores.
-- Revelación visual de sellos basada exclusivamente en el estado recibido de `get_member_card`; las animaciones no escriben datos.
-- Efectos de sonido locales opcionales, con preferencia guardada en el dispositivo y reproducción habilitada tras interacción del usuario.
+- Revelación individual de cada sello obtenido (pausas de 620 ms), con destello, partículas y celebración final basada exclusivamente en el estado recibido de `get_member_card`; las animaciones no escriben datos.
+- Efectos opcionales con notas ascendentes Web Audio, preferencia guardada en el dispositivo y reproducción habilitada tras interacción del usuario; la experiencia respeta movimiento reducido.
 
 ## Requisitos de Supabase y puesta en marcha
 
