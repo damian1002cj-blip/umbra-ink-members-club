@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "umbra-ink-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v7`;
+const CACHE_NAME = `${CACHE_PREFIX}v8`;
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -22,6 +22,7 @@ const APP_SHELL = [
   "./sounds/button.wav",
   "./sounds/flip.wav",
   "./manifest.webmanifest",
+  "./umbra-card-bg.png",
   "./umbra-ink-logo.webp",
   "./1796765860569.jpg",
   "./1796765905195.jpg"
