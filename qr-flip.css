@@ -1,7 +1,25 @@
 .qr-flip-stage {
+  position: relative;
   perspective: 900px;
   cursor: pointer;
   touch-action: manipulation;
+}
+
+.qr-flip-stage::after {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border: 1px solid #f5dc8c;
+  border-radius: 8px;
+  background: radial-gradient(ellipse at 50% 50%, #f5dc8c54, transparent 72%);
+  box-shadow: inset 0 0 18px #f5dc8c38, 0 0 16px #f5dc8c40;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+}
+
+.qr-flip-stage.is-animating::after {
+  animation: qr-flip-flash 620ms ease-out both;
 }
 
 .qr-flip-inner {
@@ -48,16 +66,28 @@
 }
 
 .qr-flip-links a {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
   color: #e8e5df;
   font-size: 12px;
   line-height: 1.25;
   text-decoration: none;
   overflow-wrap: anywhere;
+  transition: color 140ms ease, transform 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
 }
 
 .qr-flip-links a:hover,
 .qr-flip-links a:focus-visible {
   color: #c8b887;
+}
+
+.qr-flip-links a.is-interacting {
+  transform: scale(.96);
+  color: #f5dc8c;
+  background-color: #e2c36b18;
+  box-shadow: 0 0 12px #f5dc8c70;
+  animation: qr-link-flash 240ms ease-out both;
 }
 
 .qr-flip-back button {
@@ -68,7 +98,22 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .qr-flip-inner {
+  .qr-flip-inner,
+  .qr-flip-stage.is-animating::after,
+  .qr-flip-links a.is-interacting {
     transition-duration: .01ms;
+    animation-duration: .01ms;
   }
+}
+
+@keyframes qr-flip-flash {
+  0% { opacity: 0; }
+  22% { opacity: .8; }
+  100% { opacity: 0; }
+}
+
+@keyframes qr-link-flash {
+  0% { box-shadow: 0 0 0 #f5dc8c00; }
+  35% { box-shadow: 0 0 14px #f5dc8c95; }
+  100% { box-shadow: 0 0 5px #f5dc8c36; }
 }

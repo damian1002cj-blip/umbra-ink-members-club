@@ -7,6 +7,52 @@
     ["https://www.facebook.com/share/1JG5Ap5nT4/", "Facebook"],
     ["tel:+573142613573", "llamar", false]
   ];
+  const pendingFlips = new WeakMap();
+  const linkTimers = new WeakMap();
+
+  function playInteraction(name) {
+    window.UmbraAudioManager?.playInteraction(name);
+  }
+
+  function finishFlip(stage) {
+    const timer = pendingFlips.get(stage);
+    if (timer === undefined) return;
+
+    window.clearTimeout(timer);
+    pendingFlips.delete(stage);
+    stage.classList.remove("is-animating");
+    playInteraction("qrConfirm");
+  }
+
+  function getFlipDuration(stage) {
+    const duration = window.getComputedStyle(stage.querySelector(".qr-flip-inner")).transitionDuration;
+    return Math.max(...duration.split(",").map(value => {
+      const time = Number.parseFloat(value);
+      return value.trim().endsWith("ms") ? time : time * 1000;
+    }));
+  }
+
+  function interactWithLink(link) {
+    const href = link.getAttribute("href");
+    const sound = href.startsWith("https://www.instagram.com/")
+      ? "instagram"
+      : href.startsWith("https://www.facebook.com/")
+        ? "facebook"
+        : href.startsWith("https://wa.me/")
+          ? "whatsapp"
+          : href.startsWith("tel:")
+            ? "phone"
+            : null;
+
+    if (sound) playInteraction(sound);
+    link.classList.remove("is-interacting");
+    link.classList.add("is-interacting");
+    window.clearTimeout(linkTimers.get(link));
+    linkTimers.set(link, window.setTimeout(() => {
+      link.classList.remove("is-interacting");
+      linkTimers.delete(link);
+    }, 240));
+  }
 
   function createLink(href, label, external = true) {
     const link = document.createElement("a");
@@ -116,7 +162,12 @@
   }
 
   function setFlipped(stage, flipped) {
+    if (stage.classList.contains("is-flipped") === flipped) return;
+    window.clearTimeout(pendingFlips.get(stage));
+    stage.classList.add("is-animating");
     stage.classList.toggle("is-flipped", flipped);
+    playInteraction("qrFlip");
+    pendingFlips.set(stage, window.setTimeout(() => finishFlip(stage), getFlipDuration(stage) + 50));
     stage.setAttribute("aria-label", flipped
       ? "Redes sociales de UMBRA INK. Pulsa Enter o espacio para volver al código QR."
       : "Código QR. Pulsa Enter o espacio para ver las redes sociales.");
@@ -126,12 +177,19 @@
     stage.querySelector(".qr-flip-back").inert = !flipped;
   }
 
+  document.addEventListener("transitionend", event => {
+    if (event.propertyName !== "transform" || !event.target.matches(".qr-flip-inner")) return;
+    const stage = event.target.closest(".qr-flip-stage");
+    if (stage) finishFlip(stage);
+  });
+
   document.addEventListener("click", event => {
     const target = event.target instanceof Element ? event.target : null;
     const stage = target?.closest(".qr-flip-stage");
     if (!stage) return;
 
     if (target.closest(".qr-flip-back a")) {
+      interactWithLink(target.closest(".qr-flip-back a"));
       event.stopPropagation();
       return;
     }
