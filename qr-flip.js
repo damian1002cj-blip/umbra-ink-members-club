@@ -166,7 +166,7 @@
     window.clearTimeout(pendingFlips.get(stage));
     stage.classList.add("is-animating");
     stage.classList.toggle("is-flipped", flipped);
-    playInteraction("qrFlip");
+    playInteraction(flipped ? "qrFlip" : "qrReturn");
     pendingFlips.set(stage, window.setTimeout(() => finishFlip(stage), getFlipDuration(stage) + 50));
     stage.setAttribute("aria-label", flipped
       ? "Redes sociales de UMBRA INK. Pulsa Enter o espacio para volver al código QR."

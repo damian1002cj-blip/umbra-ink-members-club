@@ -12,9 +12,14 @@
   let activeEditCode = null;
   const pendingCodes = new Set();
   const soundToggle = $("#soundToggle");
-  soundToggle.textContent = `Sonido: ${window.UmbraAudioManager.enabled ? "activado" : "desactivado"}`;
-  soundToggle.setAttribute("aria-pressed", String(window.UmbraAudioManager.enabled));
-  soundToggle.setAttribute("aria-label", `Efectos de sonido ${window.UmbraAudioManager.enabled ? "activados" : "desactivados"}`);
+  function syncSoundToggle() {
+    const enabled = window.UmbraAudioManager.enabled;
+    soundToggle.textContent = `Sonido: ${enabled ? "activado" : "desactivado"}`;
+    soundToggle.setAttribute("aria-pressed", String(enabled));
+    soundToggle.setAttribute("aria-label", `Efectos de sonido ${enabled ? "activados" : "desactivados"}`);
+  }
+  syncSoundToggle();
+  document.addEventListener("umbra-audio-state-change", syncSoundToggle);
 
   const stampCount = member => Math.min(MAX_STAMPS, Math.max(0, Number.parseInt(member.stamps, 10) || 0));
   const flashCount = member => Math.max(0, Number.parseInt(member.flashReady, 10) || 0);
@@ -537,11 +542,7 @@
     $("#installBtn").classList.add("hidden");
   });
   $("#soundToggle").addEventListener("click", () => {
-    const enabled = !window.UmbraAudioManager.enabled;
-    window.UmbraAudioManager.setEnabled(enabled);
-    $("#soundToggle").textContent = `Sonido: ${enabled ? "activado" : "desactivado"}`;
-    $("#soundToggle").setAttribute("aria-pressed", String(enabled));
-    $("#soundToggle").setAttribute("aria-label", `Efectos de sonido ${enabled ? "activados" : "desactivados"}`);
+    window.UmbraAudioManager.setEnabled(!window.UmbraAudioManager.enabled);
   });
   $("#skipRevealBtn").addEventListener("click", () => window.UmbraRewardReveal?.skip());
 
