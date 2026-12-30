@@ -11,6 +11,10 @@
   let deferredInstall = null;
   let activeEditCode = null;
   const pendingCodes = new Set();
+  const soundToggle = $("#soundToggle");
+  soundToggle.textContent = `Sonido: ${window.UmbraAudioManager.enabled ? "activado" : "desactivado"}`;
+  soundToggle.setAttribute("aria-pressed", String(window.UmbraAudioManager.enabled));
+  soundToggle.setAttribute("aria-label", `Efectos de sonido ${window.UmbraAudioManager.enabled ? "activados" : "desactivados"}`);
 
   const stampCount = member => Math.min(MAX_STAMPS, Math.max(0, Number.parseInt(member.stamps, 10) || 0));
   const flashCount = member => Math.max(0, Number.parseInt(member.flashReady, 10) || 0);
@@ -104,11 +108,16 @@
       const complete = number <= stamps;
       const label = complete ? `Sello ${number} completado` : `Sello ${number}`;
       const content = complete ? '<img src="1796765905195.jpg" alt="">' : `SELLO ${number}`;
-      return `<div class="stamp${complete ? " done" : ""}" aria-label="${label}">${content}</div>`;
+      return `<div class="stamp${complete ? " done" : ""}" data-earned="${complete}" aria-label="${label}">${content}</div>`;
     }).join("");
-    $("#stampGrid").insertAdjacentHTML("afterend", rewards > 0
-      ? '<p class="reward-ready" role="status">TATUAJE FLASH DISPONIBLE</p>'
-      : "");
+    $("#stampGrid").insertAdjacentHTML("afterend", `
+      <div class="stamp-progress" role="progressbar" aria-label="Progreso de sellos"
+        aria-valuemin="0" aria-valuemax="${MAX_STAMPS}" aria-valuenow="${stamps}">
+        <span><i></i></span>
+      </div>
+      <p class="reveal-status" id="revealStatus" role="status" aria-live="polite"></p>
+      ${rewards > 0 ? '<p class="reward-ready" role="status">TATUAJE FLASH DISPONIBLE</p>' : ""}
+    `);
     $("#clientQr").replaceChildren();
     if (window.QRCode) {
       new QRCode($("#clientQr"), {
@@ -118,6 +127,7 @@
     } else {
       $("#clientQr").textContent = "No se pudo cargar el código QR. Comprueba tu conexión.";
     }
+    window.UmbraRewardReveal?.play({ stamps, rewards });
   }
 
   function showQR(member) {
@@ -523,6 +533,14 @@
     deferredInstall = null;
     $("#installBtn").classList.add("hidden");
   });
+  $("#soundToggle").addEventListener("click", () => {
+    const enabled = !window.UmbraAudioManager.enabled;
+    window.UmbraAudioManager.setEnabled(enabled);
+    $("#soundToggle").textContent = `Sonido: ${enabled ? "activado" : "desactivado"}`;
+    $("#soundToggle").setAttribute("aria-pressed", String(enabled));
+    $("#soundToggle").setAttribute("aria-label", `Efectos de sonido ${enabled ? "activados" : "desactivados"}`);
+  });
+  $("#skipRevealBtn").addEventListener("click", () => window.UmbraRewardReveal?.skip());
 
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })

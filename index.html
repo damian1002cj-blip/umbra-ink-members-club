@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="flip-card.css">
   <link rel="stylesheet" href="celebration.css">
   <link rel="stylesheet" href="qr-flip.css">
+  <link rel="stylesheet" href="reward-reveal.css">
   <title>UMBRA INK · Members Club</title>
 </head>
 <body>
@@ -27,6 +28,9 @@
   </header>
   <main>
     <section id="clientView" class="client-view hidden" aria-labelledby="clientName">
+      <div class="client-controls">
+        <button id="soundToggle" class="quiet sound-toggle" type="button" aria-pressed="false">Sonido: desactivado</button>
+      </div>
       <aside class="notification-banner" aria-live="polite">
         <img src="umbra-ink-logo.webp" alt="" class="notification-avatar">
         <div class="notification-content">
@@ -48,6 +52,7 @@
           <div><span>CLIENTE</span><strong id="clientName">Cliente</strong></div>
         </footer>
       </article>
+      <button id="skipRevealBtn" class="quiet skip-reveal hidden" type="button">Omitir animación</button>
       <section class="client-qr" aria-label="Código QR de la tarjeta">
         <div id="clientQr" class="client-qr-code" aria-live="polite"></div>
         <strong>ENSÉÑALA EN CAJA</strong>
@@ -143,6 +148,8 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="audio-manager.js" defer></script>
+  <script src="reward-reveal.js" defer></script>
   <script src="app.js" defer></script>
   <script src="flip-card.js" defer></script>
   <script src="celebration.js" defer></script>
