@@ -54,8 +54,9 @@
   let pendingInteractions = [];
   let pendingSounds = [];
   let pendingFlips = [];
+  let pendingStamps = [];
+  let pendingFinals = 0;
   let stampSequence = null;
-  let lateStampFallback = false;
 
   try {
     const preference = window.localStorage.getItem(preferenceKey);
@@ -84,8 +85,9 @@
       pendingInteractions = [];
       pendingSounds = [];
       pendingFlips = [];
+      pendingStamps = [];
+      pendingFinals = 0;
       stampSequence = null;
-      lateStampFallback = false;
       activeSources.forEach(source => source.stop());
       activeTones.forEach(oscillator => oscillator.stop());
       activeSources.clear();
@@ -96,7 +98,12 @@
 
   function getAudioContext() {
     if (!audioContext && AudioContextConstructor) {
-      audioContext = new AudioContextConstructor({ latencyHint: "interactive" });
+      try {
+        audioContext = new AudioContextConstructor({ latencyHint: "interactive" });
+      } catch (error) {
+        console.warn("Could not initialize audio with interactive latency; retrying with defaults", error);
+        audioContext = new AudioContextConstructor();
+      }
       masterGain = audioContext.createGain();
       const limiter = audioContext.createDynamicsCompressor();
       limiter.threshold.setValueAtTime(-2, audioContext.currentTime);
@@ -106,6 +113,9 @@
       limiter.release.setValueAtTime(0.12, audioContext.currentTime);
       masterGain.connect(limiter);
       limiter.connect(audioContext.destination);
+      audioContext.addEventListener("statechange", () => {
+        if (audioContext.state === "running") flushPendingAudio();
+      });
     }
     return audioContext;
   }
@@ -169,7 +179,7 @@
       gain.connect(masterGain);
       trackSource(source);
       source.start(Math.max(audioContext.currentTime, startTime));
-    });
+    }).catch(error => console.warn(`Could not play the ${name} sound`, error));
     return true;
   }
 
@@ -253,22 +263,6 @@
     return true;
   }
 
-  function playPendingStampSequence() {
-    if (!enabled || !stampSequence
-      || !audioContext || audioContext.state !== "running") return;
-    const pendingNotes = stampSequence.notes.filter((_, index) =>
-      stampSequence.attempted.has(index) && !stampSequence.played.has(index));
-    if (!pendingNotes.length) return;
-    const start = audioContext.currentTime + 0.02;
-    let offset = 0;
-    stampSequence.notes.forEach((_, index) => {
-      if (!stampSequence.attempted.has(index) || stampSequence.played.has(index)) return;
-      playStampNow(index, start + offset * 0.22);
-      stampSequence.played.add(index);
-      offset += 1;
-    });
-  }
-
   function flushPendingAudio() {
     if (!enabled || !unlocked || !audioContext || audioContext.state !== "running") return;
     const interactions = pendingInteractions;
@@ -280,11 +274,15 @@
     const queuedFlips = pendingFlips;
     pendingFlips = [];
     queuedFlips.forEach(towardBack => playFlipTexture(towardBack));
-    playPendingStampSequence();
-    if (lateStampFallback) {
-      lateStampFallback = false;
-      playTone(659.25, audioContext.currentTime, 0.18, 0.2);
-    }
+    const queuedStamps = pendingStamps;
+    pendingStamps = [];
+    const stampStart = audioContext.currentTime + 0.02;
+    queuedStamps.forEach((noteIndex, index) => {
+      playStampNow(noteIndex, stampStart + index * 0.22);
+    });
+    const queuedFinals = pendingFinals;
+    pendingFinals = 0;
+    for (let index = 0; index < queuedFinals; index += 1) playFinalNow();
   }
 
   function unlockAudio() {
@@ -296,9 +294,7 @@
 
     if (context.state === "suspended") {
       context.resume().then(flushPendingAudio).catch(error => {
-        if (error.name !== "NotAllowedError") {
-          console.warn("Could not resume the audio context", error);
-        }
+        console.warn("Could not resume the audio context after user interaction", error);
       });
     } else {
       flushPendingAudio();
@@ -306,10 +302,14 @@
   }
 
   function play(name) {
-    if (!enabled || !sounds[name] || !unlocked) return false;
+    if (!enabled || !sounds[name]) return false;
     if (!audioContext || audioContext.state !== "running") {
       pendingSounds.push(name);
-      unlockAudio();
+      if (unlocked) unlockAudio();
+      return false;
+    }
+    if (!unlocked) {
+      pendingSounds.push(name);
       return false;
     }
     return playSoundNow(name);
@@ -334,42 +334,47 @@
   function prepareStampSequence(count) {
     if (!enabled || count <= 0) {
       stampSequence = null;
-      lateStampFallback = false;
       return;
     }
     stampSequence = {
-      notes: stampNotes.slice(0, Math.min(stampNotes.length, count)),
-      attempted: new Set(),
-      played: new Set()
+      count: Math.min(stampNotes.length, count),
+      attempted: new Set()
     };
-    lateStampFallback = false;
   }
 
   function playStamp(index) {
     if (!enabled || !Number.isFinite(index) || index < 1 || index > stampNotes.length) return false;
     const noteIndex = Math.floor(index) - 1;
-    if (stampSequence?.played.has(noteIndex)) return true;
+    if (stampSequence && noteIndex >= stampSequence.count) return false;
+    if (stampSequence?.attempted.has(noteIndex)) return true;
     stampSequence?.attempted.add(noteIndex);
-    if (!unlocked || !audioContext || audioContext.state !== "running") return false;
+    if (!unlocked || !audioContext || audioContext.state !== "running") {
+      pendingStamps.push(noteIndex);
+      if (unlocked) unlockAudio();
+      return false;
+    }
     const played = playStampNow(noteIndex);
-    if (played) stampSequence?.played.add(noteIndex);
     return played;
   }
 
   function completeStampSequence() {
-    if (!stampSequence) return;
-    if (enabled
-      && stampSequence.played.size < stampSequence.notes.length) {
-      lateStampFallback = true;
-    }
     stampSequence = null;
   }
 
-  function playFinal(completed) {
-    if (!completed || !enabled || !unlocked || !audioContext || audioContext.state !== "running") return false;
+  function playFinalNow() {
     play("reward");
     playTone(1046.5, audioContext.currentTime, 0.34, 0.2);
     return true;
+  }
+
+  function playFinal(completed) {
+    if (!completed || !enabled) return false;
+    if (!unlocked || !audioContext || audioContext.state !== "running") {
+      pendingFinals += 1;
+      if (unlocked) unlockAudio();
+      return false;
+    }
+    return playFinalNow();
   }
 
   document.addEventListener("pointerdown", unlockAudio, { capture: true, once: true });
@@ -377,7 +382,10 @@
   document.addEventListener("click", event => {
     if (enabled) unlockAudio();
     const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest("#clientView button:not(#soundToggle)")) play("button");
+    const button = target?.closest("button");
+    if (button
+      && !button.matches("#soundToggle, [data-stamp], [data-flip-back]")
+      && !button.closest(".qr-flip-stage")) play("button");
   });
   window.addEventListener("storage", event => {
     if (event.key !== preferenceKey) return;

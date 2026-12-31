@@ -405,6 +405,7 @@
           flashReady: Number(updated.flash_ready ?? updated.flashReady)
         });
         renderAdmin();
+        window.UmbraAudioManager?.playStamp(Number(updated.stamps));
         const synchronized = await loadMembers();
         if (Number(updated.stamps) === MAX_STAMPS) {
           notify("UMBRA INK", "¡Has desbloqueado un tatuaje Flash!");
