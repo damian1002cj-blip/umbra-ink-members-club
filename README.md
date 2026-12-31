@@ -11,7 +11,7 @@ Tarjetas de fidelidad de UMBRA INK con panel privado, tarjetas públicas individ
 - La tarjeta pública consulta exclusivamente `get_member_card(p_code)` y no devuelve ni muestra el teléfono.
 - PWA con shell estático cacheado, estrategia de red primero y limpieza de versiones anteriores.
 - Revelación individual de cada sello obtenido (pausas de 620 ms), con destello, partículas y celebración final basada exclusivamente en el estado recibido de `get_member_card`; las animaciones no escriben datos.
-- Efectos con notas ascendentes Web Audio, activados por defecto en instalaciones nuevas y con preferencia guardada en el dispositivo; las notas pendientes se recuperan al desbloquear el audio durante la revelación, y la experiencia respeta movimiento reducido.
+- Efectos Web Audio activados por defecto en instalaciones nuevas y con preferencia guardada en el dispositivo; el gestor desbloquea el contexto tras una interacción, precarga y normaliza los WAV durante la reproducción, y limita la mezcla para evitar clipping. Los niveles por efecto se ajustan en `audio-manager.js`; la experiencia respeta movimiento reducido.
 
 ## Requisitos de Supabase y puesta en marcha
 
@@ -59,3 +59,5 @@ El icono WebP con extensión correcta se incluye como `umbra-ink-logo.webp`; se 
 Validaciones locales del código y recursos se pueden ejecutar con `node --check app.js`, `node --check audio-manager.js`, `node --check reward-reveal.js`, `node --check celebration.js`, `node --check sw.js` y validación JSON del manifiesto. Las operaciones que requieren una cuenta Auth, base de datos Supabase y dispositivo Android deben comprobarse después de aplicar la migración y publicar; no se consideran ejecutadas por esta entrega.
 
 Los sonidos originales están incluidos en `sounds/` y el service worker los precarga junto con el shell PWA. La tarjeta ofrece un control para activar o desactivar el audio; las animaciones visuales continúan funcionando con el audio apagado o con movimiento reducido.
+
+La auditoría de las siete fuentes WAV encontró picos originales entre −7,9 dBFS (`reward.wav`) y −22,6 dBFS (`flip.wav`), sin silencios iniciales o finales significativos. La reproducción ahora normaliza cada fuente al mismo pico de referencia y aplica ganancia separada: sellos 90%, giro 95%, botones 75% y demás WAV 85%. El giro combina su WAV con un deslizamiento filtrado y resonancia breve; cada sello usa `stamp.wav` más un acento tonal. QR, enlaces y confirmaciones se sintetizan con niveles propios. `glow.wav` y `progress.wav` permanecen precargados y configurados, aunque el flujo actual no los invoca. El alta administrativa reproduce el sonido al confirmar y mostrar el nuevo conteo; los sellos de la animación pública quedan en cola si el navegador aún no permite audio y se reproducen al desbloquearse el contexto.
